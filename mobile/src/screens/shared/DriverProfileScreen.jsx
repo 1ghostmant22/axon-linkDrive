@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import apiClient from '../../api/client';
+import { useAuthStore } from '../../store/auth.store';
 
 const TAG_LABELS = {
   ponctuel: '⏱️ Ponctuel', propre: '✨ Propre', sympa: '😊 Sympa',
@@ -16,13 +17,21 @@ const StarDisplay = ({ score }) => (
 
 export default function DriverProfileScreen({ navigation, route }) {
   const { driverId } = route.params;
+  const { user } = useAuthStore();
+  const isPassenger = user?.role === 'PASSENGER';
   const [driver, setDriver] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isFav, setIsFav] = useState(false);
 
   useEffect(() => {
     apiClient.get(`/drivers/${driverId}/profile`)
       .then(res => { if (res.success) setDriver(res.data); })
       .finally(() => setLoading(false));
+    if (isPassenger) {
+      apiClient.get(`/favorites/${driverId}`)
+        .then(res => setIsFav(res.data?.isFavorite || false))
+        .catch(() => {});
+    }
   }, [driverId]);
 
   if (loading) return (
@@ -65,6 +74,28 @@ export default function DriverProfileScreen({ navigation, route }) {
           <Text style={{ color: '#F5A623', fontSize: 18, fontWeight: 'bold', marginTop: 6 }}>
             ⭐ {driver.rating?.toFixed(1)} / 5
           </Text>
+          {isPassenger && (
+            <TouchableOpacity
+              onPress={async () => {
+                if (isFav) {
+                  await apiClient.delete(`/favorites/${driverId}`);
+                  setIsFav(false);
+                } else {
+                  await apiClient.post('/favorites', { driverId });
+                  setIsFav(true);
+                }
+              }}
+              style={{
+                marginTop: 12, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 20,
+                backgroundColor: isFav ? '#E74C3C20' : '#E8593C20',
+                borderWidth: 1, borderColor: isFav ? '#E74C3C' : '#E8593C',
+              }}
+            >
+              <Text style={{ color: isFav ? '#E74C3C' : '#E8593C', fontWeight: '600', fontSize: 13 }}>
+                {isFav ? '💔 Retirer des favoris' : '❤️ Ajouter aux favoris'}
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Stats */}

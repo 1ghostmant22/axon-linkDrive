@@ -159,6 +159,18 @@ model PushToken {
   createdAt DateTime @default(now())
 }
 
+// ─── FAVORIS ──────────────────────────────────────────────────
+
+model FavoriteDriver {
+  id          String   @id @default(uuid())
+  passengerId String
+  driverId    String
+  createdAt   DateTime @default(now())
+
+  @@unique([passengerId, driverId])
+  @@index([passengerId])
+}
+
 // ─── MESSAGES ─────────────────────────────────────────────────
 
 model Message {

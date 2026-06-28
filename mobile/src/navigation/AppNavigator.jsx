@@ -6,6 +6,7 @@ import { View, Text, ActivityIndicator, AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuthStore } from '../store/auth.store';
 import { connectSocket } from '../services/socket.service';
+import { useI18n } from '../i18n';
 
 // Auth Screens
 import LoginScreen from '../screens/auth/LoginScreen';
@@ -74,6 +75,7 @@ export default function AppNavigator({ navigationRef }) {
   useEffect(() => {
     (async () => {
       try {
+        await useI18n.getState().loadLang();
         const onboardingDone = await AsyncStorage.getItem('onboarding_done');
         if (!onboardingDone) { setShowOnboarding(true); setBootstrapping(false); return; }
 

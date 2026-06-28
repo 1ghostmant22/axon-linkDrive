@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Alert, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuthStore } from '../../store/auth.store';
+import { useI18n, LANG_LABELS } from '../../i18n';
 
 const Row = ({ emoji, label, value, onPress, danger }) => (
   <TouchableOpacity onPress={onPress}
@@ -17,6 +18,7 @@ const Row = ({ emoji, label, value, onPress, danger }) => (
 
 export default function ProfileScreen({ navigation }) {
   const { user, logout } = useAuthStore();
+  const { lang, setLang } = useI18n();
   const isDriver = user?.role === 'DRIVER';
 
   const handleLogout = () => {
@@ -82,6 +84,13 @@ export default function ProfileScreen({ navigation }) {
           <Row emoji="🎁" label="Parrainage" value="Invitez et gagnez 500 F" onPress={() => navigation.navigate('Referral')} />
           <Row emoji="🤖" label="Assistant Axon Link" value="Posez vos questions" onPress={() => navigation.navigate('Chatbot')} />
           <Row emoji="📞" label="Support"          onPress={() => Alert.alert('Support', 'Contactez-nous: support@axonlink.ne')} />
+          <Row emoji="🌍" label="Langue" value={LANG_LABELS[lang]} onPress={() => {
+            const langs = Object.entries(LANG_LABELS);
+            Alert.alert('Choisir la langue', '', langs.map(([key, label]) => ({
+              text: `${key === lang ? '✓ ' : ''}${label}`,
+              onPress: () => setLang(key),
+            })));
+          }} />
           <Row emoji="📋" label="Conditions d'utilisation" onPress={() => navigation.navigate('Legal', { type: 'terms' })} />
           <Row emoji="🛡️" label="Politique de confidentialité" onPress={() => navigation.navigate('Legal', { type: 'privacy' })} />
         </View>
