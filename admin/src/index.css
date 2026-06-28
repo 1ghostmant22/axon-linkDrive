@@ -1,0 +1,50 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* { box-sizing: border-box; }
+
+body {
+  background: #0b0b14;
+  color: #eeeef5;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Scrollbar ───────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #2a2a45; border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: #3a3a55; }
+
+/* ── Spin loader ─────────────────────────── */
+@keyframes spin { to { transform: rotate(360deg); } }
+.loader {
+  width: 28px; height: 28px;
+  border: 2.5px solid #1e1e3a;
+  border-top-color: #E8593C;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+/* ── Table hover ─────────────────────────── */
+.table-row-hover { transition: background 0.15s ease; }
+.table-row-hover:hover { background: rgba(255,255,255,0.02); }
+
+/* ── Input focus ring ────────────────────── */
+input:focus, select:focus {
+  outline: none;
+  border-color: #E8593C !important;
+  box-shadow: 0 0 0 2px rgba(232, 89, 60, 0.15);
+}
+
+/* ── Recharts tooltip override ───────────── */
+.recharts-default-tooltip {
+  background: #111122 !important;
+  border: 1px solid #1e1e3a !important;
+  border-radius: 10px !important;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4) !important;
+}

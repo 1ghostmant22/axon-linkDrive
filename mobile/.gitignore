@@ -1,0 +1,8 @@
+node_modules/
+.expo/
+dist/
+*.log
+*.jks
+*.keystore
+google-services.json
+web-build/

@@ -1,0 +1,256 @@
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { View, Text, TextInput, TouchableOpacity, FlatList, Alert, ActivityIndicator, Keyboard } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import MapView, { Marker } from 'react-native-maps';
+import * as Location from 'expo-location';
+import { useNegotiationStore } from '../../store/negotiation.store';
+import { useAuthStore } from '../../store/auth.store';
+import { searchAddress, reverseGeocode } from '../../services/geocoding.service';
+import { getRoute } from '../../services/route.service';
+
+const NIAMEY = { latitude: 13.5137, longitude: 2.1098, latitudeDelta: 0.06, longitudeDelta: 0.06 };
+
+export default function PassengerHomeScreen({ navigation }) {
+  const { user } = useAuthStore();
+  const { createRide } = useNegotiationStore();
+  const mapRef = useRef(null);
+
+  const [budget, setBudget] = useState('');
+  const [pickupText, setPickupText] = useState('');
+  const [dropoffText, setDropoffText] = useState('');
+  const [pickupCoord, setPickupCoord] = useState(null);
+  const [dropoffCoord, setDropoffCoord] = useState(null);
+  const [suggestions, setSuggestions] = useState([]);
+  const [activeField, setActiveField] = useState(null); // 'pickup' | 'dropoff'
+  const [routeInfo, setRouteInfo] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [gpsLoading, setGpsLoading] = useState(true);
+  const [suggestedPrice, setSuggestedPrice] = useState(null);
+  const searchTimeout = useRef(null);
+
+  // Tarifs Niamey : ~300 FCFA/km base, 200 FCFA minimum
+  const estimatePrice = (distanceKm) => {
+    const base = 200;
+    const perKm = 300;
+    const price = Math.max(base, Math.round((base + distanceKm * perKm) / 50) * 50);
+    return { min: price, max: Math.round(price * 1.5 / 50) * 50 };
+  };
+
+  // GPS réel au démarrage
+  useEffect(() => {
+    (async () => {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') { setGpsLoading(false); return; }
+      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const { latitude, longitude } = loc.coords;
+      setPickupCoord({ lat: latitude, lng: longitude });
+      mapRef.current?.animateToRegion({ latitude, longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 }, 600);
+      const geo = await reverseGeocode(latitude, longitude);
+      setPickupText(geo.label);
+      setGpsLoading(false);
+    })();
+  }, []);
+
+  // Recherche d'adresse avec debounce
+  const handleSearch = useCallback((text, field) => {
+    if (field === 'pickup') setPickupText(text);
+    else setDropoffText(text);
+    setActiveField(field);
+
+    if (searchTimeout.current) clearTimeout(searchTimeout.current);
+    if (text.length < 3) { setSuggestions([]); return; }
+
+    searchTimeout.current = setTimeout(async () => {
+      const results = await searchAddress(text);
+      setSuggestions(results);
+    }, 400);
+  }, []);
+
+  // Sélection d'une suggestion
+  const selectSuggestion = (item) => {
+    const coord = { lat: item.lat, lng: item.lng };
+    if (activeField === 'pickup') {
+      setPickupText(item.label);
+      setPickupCoord(coord);
+    } else {
+      setDropoffText(item.label);
+      setDropoffCoord(coord);
+    }
+    setSuggestions([]);
+    setActiveField(null);
+    Keyboard.dismiss();
+
+    mapRef.current?.animateToRegion({
+      latitude: item.lat, longitude: item.lng,
+      latitudeDelta: 0.015, longitudeDelta: 0.015,
+    }, 500);
+  };
+
+  // Calculer l'itinéraire quand les deux points sont définis
+  useEffect(() => {
+    if (!pickupCoord || !dropoffCoord) { setRouteInfo(null); return; }
+    getRoute(pickupCoord.lat, pickupCoord.lng, dropoffCoord.lat, dropoffCoord.lng)
+      .then(result => {
+        if (result) {
+          setRouteInfo(result);
+          const est = estimatePrice(result.distanceKm);
+          setSuggestedPrice(est);
+          if (!budget) setBudget(String(est.min));
+          mapRef.current?.fitToCoordinates(
+            [{ latitude: pickupCoord.lat, longitude: pickupCoord.lng }, { latitude: dropoffCoord.lat, longitude: dropoffCoord.lng }],
+            { edgePadding: { top: 60, right: 40, bottom: 40, left: 40 }, animated: true }
+          );
+        }
+      });
+  }, [pickupCoord, dropoffCoord]);
+
+  const handleCreate = async () => {
+    if (!budget || !pickupText || !dropoffText) return Alert.alert('Champs manquants', 'Remplissez tous les champs');
+    if (!pickupCoord || !dropoffCoord) return Alert.alert('Adresses invalides', 'Sélectionnez des adresses dans la liste de suggestions');
+    setLoading(true);
+    try {
+      const res = await createRide({
+        pickupAddress: pickupText,
+        dropoffAddress: dropoffText,
+        pickupLat: pickupCoord.lat,
+        pickupLng: pickupCoord.lng,
+        dropoffLat: dropoffCoord.lat,
+        dropoffLng: dropoffCoord.lng,
+        passengerBudget: parseInt(budget),
+      });
+      if (res.success) navigation.navigate('Negotiation');
+    } catch (err) { Alert.alert('Erreur', err.message); }
+    finally { setLoading(false); }
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#1A1A2E' }}>
+      {/* Carte */}
+      <MapView
+        ref={mapRef}
+        style={{ width: '100%', height: 220 }}
+        initialRegion={NIAMEY}
+        showsUserLocation
+        showsMyLocationButton={false}
+      >
+        {pickupCoord && (
+          <Marker coordinate={{ latitude: pickupCoord.lat, longitude: pickupCoord.lng }} title="Départ">
+            <View style={{ backgroundColor: '#E8593C', borderRadius: 20, padding: 6, borderWidth: 2, borderColor: 'white' }}>
+              <Text style={{ fontSize: 12 }}>📍</Text>
+            </View>
+          </Marker>
+        )}
+        {dropoffCoord && (
+          <Marker coordinate={{ latitude: dropoffCoord.lat, longitude: dropoffCoord.lng }} title="Arrivée">
+            <View style={{ backgroundColor: '#27AE60', borderRadius: 20, padding: 6, borderWidth: 2, borderColor: 'white' }}>
+              <Text style={{ fontSize: 12 }}>🏁</Text>
+            </View>
+          </Marker>
+        )}
+      </MapView>
+
+      {/* Formulaire */}
+      <View style={{ flex: 1, padding: 16 }}>
+        <Text style={{ color: 'white', fontSize: 20, fontWeight: 'bold', marginBottom: 2 }}>
+          Bonjour, {user?.name || 'Passager'}
+        </Text>
+        <Text style={{ color: '#8A8A9A', fontSize: 13, marginBottom: 16 }}>Où allez-vous ?</Text>
+
+        {/* Pickup */}
+        <View style={{ backgroundColor: '#2D2D4E', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 10 }}>
+          <Text style={{ color: '#8A8A9A', fontSize: 11, marginBottom: 4 }}>📍 Lieu de départ</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <TextInput
+              style={{ flex: 1, color: 'white', fontSize: 14 }}
+              placeholder={gpsLoading ? 'Localisation...' : 'Ex: Rond-point Maourey'}
+              placeholderTextColor="#8A8A9A"
+              value={pickupText}
+              onChangeText={(t) => handleSearch(t, 'pickup')}
+              onFocus={() => setActiveField('pickup')}
+            />
+            {gpsLoading && <ActivityIndicator size="small" color="#E8593C" />}
+          </View>
+        </View>
+
+        {/* Dropoff */}
+        <View style={{ backgroundColor: '#2D2D4E', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 10 }}>
+          <Text style={{ color: '#8A8A9A', fontSize: 11, marginBottom: 4 }}>🏁 Destination</Text>
+          <TextInput
+            style={{ color: 'white', fontSize: 14 }}
+            placeholder="Ex: Grand Marché de Niamey"
+            placeholderTextColor="#8A8A9A"
+            value={dropoffText}
+            onChangeText={(t) => handleSearch(t, 'dropoff')}
+            onFocus={() => setActiveField('dropoff')}
+          />
+        </View>
+
+        {/* Suggestions autocomplete */}
+        {suggestions.length > 0 && (
+          <View style={{ backgroundColor: '#2D2D4E', borderRadius: 14, marginBottom: 10, maxHeight: 180, overflow: 'hidden' }}>
+            <FlatList
+              data={suggestions}
+              keyExtractor={(item) => String(item.id)}
+              keyboardShouldPersistTaps="handled"
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  onPress={() => selectSuggestion(item)}
+                  style={{ paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#1A1A2E' }}
+                >
+                  <Text style={{ color: 'white', fontSize: 13 }}>{item.label}</Text>
+                </TouchableOpacity>
+              )}
+            />
+          </View>
+        )}
+
+        {/* Info itinéraire */}
+        {routeInfo && (
+          <View style={{ flexDirection: 'row', gap: 16, marginBottom: 10, paddingHorizontal: 4 }}>
+            <Text style={{ color: '#3B8BD4', fontSize: 13, fontWeight: '600' }}>📏 {routeInfo.distanceKm} km</Text>
+            <Text style={{ color: '#3B8BD4', fontSize: 13, fontWeight: '600' }}>⏱ ~{routeInfo.durationMin} min</Text>
+          </View>
+        )}
+
+        {/* Budget */}
+        <View style={{ backgroundColor: '#2D2D4E', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 20 }}>
+          <Text style={{ color: '#8A8A9A', fontSize: 11, marginBottom: 4 }}>💰 Votre budget (FCFA)</Text>
+          <TextInput
+            style={{ color: '#E8593C', fontSize: 22, fontWeight: 'bold' }}
+            placeholder="Ex: 1500"
+            placeholderTextColor="#8A8A9A"
+            keyboardType="numeric"
+            value={budget}
+            onChangeText={setBudget}
+          />
+          {suggestedPrice ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+              <Text style={{ color: '#22C55E', fontSize: 11 }}>
+                💡 Prix estimé : {suggestedPrice.min.toLocaleString()} – {suggestedPrice.max.toLocaleString()} FCFA
+              </Text>
+            </View>
+          ) : (
+            <Text style={{ color: '#8A8A9A', fontSize: 11, marginTop: 4 }}>Les chauffeurs voient votre budget et font des offres</Text>
+          )}
+        </View>
+
+        {/* Bouton */}
+        <TouchableOpacity
+          onPress={handleCreate}
+          disabled={loading}
+          style={{
+            backgroundColor: '#E8593C',
+            borderRadius: 18,
+            paddingVertical: 16,
+            alignItems: 'center',
+            opacity: loading ? 0.7 : 1,
+          }}
+        >
+          <Text style={{ color: 'white', fontSize: 17, fontWeight: 'bold' }}>
+            {loading ? 'Recherche de chauffeurs...' : '🚗 Trouver un chauffeur'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
+  );
+}

@@ -1,0 +1,218 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole { PASSENGER DRIVER ADMIN }
+enum RideStatus { PENDING NEGOTIATING ACCEPTED STARTED COMPLETED CANCELLED }
+enum OfferStatus { PENDING COUNTER_OFFERED ACCEPTED REJECTED EXPIRED }
+enum VehicleType { MOTO TRICYCLE SEDAN SUV MINIVAN }
+enum SubscriptionPlan { WEEKLY MONTHLY }
+enum SubscriptionStatus { ACTIVE EXPIRED CANCELLED PENDING_PAYMENT }
+enum PaymentStatus { PENDING SUCCESS FAILED REFUNDED }
+
+model User {
+  id          String   @id @default(uuid())
+  phone       String   @unique
+  name        String
+  email       String?  @unique
+  avatar      String?
+  role        UserRole @default(PASSENGER)
+  isVerified  Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  rating      Float    @default(5.0)
+  totalTrips  Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  ridesAsPassenger  Ride[]         @relation("PassengerRides")
+  ridesAsDriver     Ride[]         @relation("DriverRides")
+  vehicle           Vehicle?
+  offersAsDriver    Offer[]
+  wallet            Wallet?
+  ratings           Rating[]       @relation("RatedUser")
+  givenRatings      Rating[]       @relation("RaterUser")
+  otpCodes          OtpCode[]
+  pushTokens        PushToken[]
+  subscriptions     Subscription[] @relation("DriverSubscriptions")
+  driverReviews     DriverReview[] @relation("DriverReviews")
+  passengerReviews  DriverReview[] @relation("PassengerReviews")
+  messages          Message[]      @relation("UserMessages")
+}
+
+model Vehicle {
+  id          String      @id @default(uuid())
+  driverId    String      @unique
+  driver      User        @relation(fields: [driverId], references: [id])
+  type        VehicleType
+  brand       String
+  model       String
+  plateNumber String      @unique
+  color       String
+  photo       String?
+  year        Int
+  isActive    Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+}
+
+model Ride {
+  id                String      @id @default(uuid())
+  passengerId       String
+  passenger         User        @relation("PassengerRides", fields: [passengerId], references: [id])
+  driverId          String?
+  driver            User?       @relation("DriverRides", fields: [driverId], references: [id])
+  pickupLat         Float
+  pickupLng         Float
+  pickupAddress     String
+  dropoffLat        Float
+  dropoffLng        Float
+  dropoffAddress    String
+  distanceKm        Float?
+  passengerBudget   Int
+  finalPrice        Int?
+  status            RideStatus  @default(PENDING)
+  vehicleTypeNeeded VehicleType?
+  startedAt         DateTime?
+  completedAt       DateTime?
+  cancelledAt       DateTime?
+  cancelReason      String?
+  offers            Offer[]
+  ratings           Rating[]
+  review            DriverReview? @relation("RideReview")
+  messages          Message[]
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+}
+
+model Offer {
+  id        String      @id @default(uuid())
+  rideId    String
+  ride      Ride        @relation(fields: [rideId], references: [id])
+  driverId  String
+  driver    User        @relation(fields: [driverId], references: [id])
+  price     Int
+  message   String?
+  status    OfferStatus @default(PENDING)
+  round     Int         @default(1)
+  expiresAt DateTime
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+}
+
+model Rating {
+  id        String   @id @default(uuid())
+  rideId    String
+  ride      Ride     @relation(fields: [rideId], references: [id])
+  raterId   String
+  rater     User     @relation("RaterUser", fields: [raterId], references: [id])
+  ratedId   String
+  rated     User     @relation("RatedUser", fields: [ratedId], references: [id])
+  score     Int
+  comment   String?
+  createdAt DateTime @default(now())
+}
+
+model Wallet {
+  id           String              @id @default(uuid())
+  userId       String              @unique
+  user         User                @relation(fields: [userId], references: [id])
+  balance      Int                 @default(0)
+  totalEarned  Int                 @default(0)
+  transactions WalletTransaction[]
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+}
+
+model WalletTransaction {
+  id        String   @id @default(uuid())
+  walletId  String
+  wallet    Wallet   @relation(fields: [walletId], references: [id])
+  amount    Int
+  type      String
+  label     String
+  createdAt DateTime @default(now())
+}
+
+model OtpCode {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  code      String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model PushToken {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  token     String   @unique
+  createdAt DateTime @default(now())
+}
+
+// ─── MESSAGES ─────────────────────────────────────────────────
+
+model Message {
+  id        String   @id @default(uuid())
+  rideId    String
+  ride      Ride     @relation(fields: [rideId], references: [id])
+  senderId  String
+  sender    User     @relation("UserMessages", fields: [senderId], references: [id])
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([rideId, createdAt])
+}
+
+// ─── ABONNEMENTS ───────────────────────────────────────────────
+
+model Subscription {
+  id         String             @id @default(uuid())
+  driverId   String
+  driver     User               @relation("DriverSubscriptions", fields: [driverId], references: [id])
+  plan       SubscriptionPlan
+  status     SubscriptionStatus @default(PENDING_PAYMENT)
+  startDate  DateTime?
+  endDate    DateTime?
+  autoRenew  Boolean            @default(false)
+  payments   SubscriptionPayment[]
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+}
+
+model SubscriptionPayment {
+  id              String           @id @default(uuid())
+  subscriptionId  String
+  subscription    Subscription     @relation(fields: [subscriptionId], references: [id])
+  amount          Int
+  plan            SubscriptionPlan
+  status          PaymentStatus    @default(PENDING)
+  myNitaReference String?          @unique
+  myNitaOrderId   String?
+  phone           String
+  paidAt          DateTime?
+  failureReason   String?
+  createdAt       DateTime         @default(now())
+}
+
+// ─── ÉVALUATIONS ──────────────────────────────────────────────
+
+model DriverReview {
+  id          String   @id @default(uuid())
+  rideId      String   @unique
+  ride        Ride     @relation("RideReview", fields: [rideId], references: [id])
+  driverId    String
+  driver      User     @relation("DriverReviews", fields: [driverId], references: [id])
+  passengerId String
+  passenger   User     @relation("PassengerReviews", fields: [passengerId], references: [id])
+  score       Int
+  comment     String?
+  tags        String[]
+  isVisible   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}

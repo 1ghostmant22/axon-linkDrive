@@ -1,0 +1,10 @@
+const router = require('express').Router();
+const { authenticate } = require('../middlewares/auth');
+const { sendOtp, verifyOtp, refreshToken, register, logout } = require('../controllers/auth.controller');
+const { otpLimiter } = require('../middlewares/rateLimiter');
+router.post('/send-otp',   otpLimiter, sendOtp);
+router.post('/verify-otp', otpLimiter, verifyOtp);
+router.post('/register',   authenticate, register);
+router.post('/refresh',    refreshToken);
+router.post('/logout',     authenticate, logout);
+module.exports = router;

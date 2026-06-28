@@ -1,0 +1,158 @@
+import { useState, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
+import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall } from 'lucide-react';
+import Dashboard from './pages/Dashboard';
+import Drivers   from './pages/Drivers';
+import Reviews   from './pages/Reviews';
+import Revenue   from './pages/Revenue';
+import Rides     from './pages/Rides';
+import Login     from './pages/Login';
+import UsersPage from './pages/Users';
+import Dispatch  from './pages/Dispatch';
+
+const NAV = [
+  { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/rides',     icon: MapPin,          label: 'Courses' },
+  { to: '/drivers',   icon: Car,             label: 'Chauffeurs' },
+  { to: '/reviews',   icon: Star,            label: 'Avis' },
+  { to: '/revenue',   icon: Receipt,         label: 'Revenus' },
+  { to: '/users',     icon: Users,           label: 'Utilisateurs' },
+  { to: '/dispatch',  icon: PhoneCall,       label: 'Dispatch' },
+];
+
+const PAGE_TITLES = {
+  '/dashboard': 'Tableau de bord',
+  '/rides':     'Courses',
+  '/drivers':   'Chauffeurs',
+  '/reviews':   'Avis & Évaluations',
+  '/revenue':   'Revenus & Finances',
+  '/users':     'Utilisateurs',
+  '/dispatch':  'Dispatch',
+};
+
+function Sidebar({ onLogout }) {
+  return (
+    <aside className="w-[220px] bg-surface-card border-r border-line flex flex-col py-6 shrink-0">
+      <div className="px-5 mb-8">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg bg-accent/15 flex items-center justify-center">
+            <span className="text-accent font-extrabold text-sm">A</span>
+          </div>
+          <div>
+            <span className="text-accent font-bold text-base tracking-tight">AXON</span>
+            <span className="text-fg font-bold text-base tracking-tight">LINK</span>
+          </div>
+        </div>
+        <p className="text-fg-muted text-[11px] mt-1 pl-10">Admin Drive</p>
+      </div>
+
+      <nav className="flex-1 px-3 space-y-0.5">
+        <p className="text-fg-muted text-[10px] font-semibold uppercase tracking-widest px-3 mb-2">Menu</p>
+        {NAV.map(({ to, icon: Icon, label }) => (
+          <NavLink
+            key={to}
+            to={to}
+            className={({ isActive }) =>
+              `group flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-all duration-200 ${
+                isActive
+                  ? 'bg-accent/12 text-accent font-semibold shadow-sm shadow-accent/5'
+                  : 'text-fg-muted hover:bg-white/[0.03] hover:text-fg'
+              }`
+            }
+          >
+            <Icon size={17} />
+            {label}
+            <ChevronRight size={13} className="ml-auto opacity-0 group-hover:opacity-50 transition-opacity" />
+          </NavLink>
+        ))}
+      </nav>
+
+      <div className="px-3 mt-4">
+        <div className="border-t border-line pt-4 px-1">
+          <button
+            onClick={onLogout}
+            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-fg-muted hover:bg-danger/10 hover:text-danger w-full transition-all duration-200"
+          >
+            <LogOut size={17} />
+            Déconnexion
+          </button>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+function Header() {
+  const { pathname } = useLocation();
+  const title = PAGE_TITLES[pathname] || 'Axon Link Drive';
+
+  return (
+    <header className="h-14 border-b border-line flex items-center px-6 shrink-0 bg-surface-card/50 backdrop-blur-sm">
+      <h1 className="text-fg font-semibold text-[15px]">{title}</h1>
+      <div className="ml-auto flex items-center gap-3">
+        <div className="w-8 h-8 rounded-full bg-accent/15 flex items-center justify-center">
+          <span className="text-accent text-xs font-bold">AD</span>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function Layout({ children, onLogout }) {
+  return (
+    <div className="flex h-screen bg-surface text-fg overflow-hidden">
+      <Sidebar onLogout={onLogout} />
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <Header />
+        <main className="flex-1 overflow-y-auto">{children}</main>
+      </div>
+    </div>
+  );
+}
+
+export default function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    const token = localStorage.getItem('admin_token');
+    setIsAuthenticated(!!token);
+    setChecking(false);
+  }, []);
+
+  const handleLogin = () => setIsAuthenticated(true);
+  const handleLogout = () => {
+    localStorage.removeItem('admin_token');
+    setIsAuthenticated(false);
+  };
+
+  if (checking) {
+    return (
+      <div className="min-h-screen bg-surface flex items-center justify-center">
+        <div className="loader" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Login onLogin={handleLogin} />;
+  }
+
+  return (
+    <BrowserRouter>
+      <Layout onLogout={handleLogout}>
+        <Routes>
+          <Route path="/"          element={<Navigate to="/dashboard" />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/rides"     element={<Rides />} />
+          <Route path="/drivers"   element={<Drivers />} />
+          <Route path="/reviews"   element={<Reviews />} />
+          <Route path="/revenue"   element={<Revenue />} />
+          <Route path="/users"     element={<UsersPage />} />
+          <Route path="/dispatch"  element={<Dispatch />} />
+          <Route path="*"          element={<Navigate to="/dashboard" />} />
+        </Routes>
+      </Layout>
+    </BrowserRouter>
+  );
+}

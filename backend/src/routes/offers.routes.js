@@ -1,0 +1,10 @@
+const router = require('express').Router();
+const { authenticate } = require('../middlewares/auth');
+const { offerLimiter } = require('../middlewares/rateLimiter');
+const { makeOffer, counterOffer, acceptOffer, rejectOffer, getRideOffers } = require('../controllers/offers.controller');
+router.post('/',            authenticate, offerLimiter, makeOffer);
+router.post('/:id/counter', authenticate, offerLimiter, counterOffer);
+router.patch('/:id/accept', authenticate, acceptOffer);
+router.patch('/:id/reject', authenticate, rejectOffer);
+router.get('/ride/:rideId', authenticate, getRideOffers);
+module.exports = router;

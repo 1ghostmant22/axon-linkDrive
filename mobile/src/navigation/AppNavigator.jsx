@@ -1,0 +1,192 @@
+import React, { useEffect, useState, useRef } from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createStackNavigator } from '@react-navigation/stack';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { View, Text, ActivityIndicator, AppState } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useAuthStore } from '../store/auth.store';
+import { connectSocket } from '../services/socket.service';
+
+// Auth Screens
+import LoginScreen from '../screens/auth/LoginScreen';
+import ProfileSetupScreen from '../screens/auth/ProfileSetupScreen';
+import OnboardingScreen from '../screens/auth/OnboardingScreen';
+
+// Passenger Screens
+import PassengerHomeScreen from '../screens/passenger/HomeScreen';
+import NegotiationScreen from '../screens/passenger/NegotiationScreen';
+import RideInProgressScreen from '../screens/shared/RideInProgressScreen';
+
+// Driver Screens
+import AvailableRidesScreen from '../screens/driver/AvailableRidesScreen';
+import SubscriptionScreen from '../screens/driver/SubscriptionScreen';
+import WalletScreen from '../screens/driver/WalletScreen';
+import EarningsScreen from '../screens/driver/EarningsScreen';
+
+// Shared Screens
+import LeaderboardScreen from '../screens/shared/LeaderboardScreen';
+import RatingScreen from '../screens/shared/RatingScreen';
+import ProfileScreen from '../screens/shared/ProfileScreen';
+import HistoryScreen from '../screens/shared/HistoryScreen';
+import ChatScreen from '../screens/shared/ChatScreen';
+import ChatbotScreen from '../screens/shared/ChatbotScreen';
+import EditProfileScreen from '../screens/shared/EditProfileScreen';
+import LegalScreen from '../screens/shared/LegalScreen';
+import RideReceiptScreen from '../screens/shared/RideReceiptScreen';
+import DriverProfileScreen from '../screens/shared/DriverProfileScreen';
+
+const Stack = createStackNavigator();
+const Tab   = createBottomTabNavigator();
+
+// ── Onglets Passager ──────────────────────────────────────────
+function PassengerTabs() {
+  return (
+    <Tab.Navigator screenOptions={tabOptions}>
+      <Tab.Screen name="PassengerHome"  component={PassengerHomeScreen}  options={{ tabBarLabel: 'Accueil',    tabBarIcon: ({ color }) => <TabIcon emoji="🏠" color={color} /> }} />
+      <Tab.Screen name="Leaderboard"    component={LeaderboardScreen}    options={{ tabBarLabel: 'Chauffeurs', tabBarIcon: ({ color }) => <TabIcon emoji="🏆" color={color} /> }} />
+      <Tab.Screen name="History"        component={HistoryScreen}        options={{ tabBarLabel: 'Courses',   tabBarIcon: ({ color }) => <TabIcon emoji="🗂️" color={color} /> }} />
+      <Tab.Screen name="Profile"        component={ProfileScreen}        options={{ tabBarLabel: 'Profil',    tabBarIcon: ({ color }) => <TabIcon emoji="👤" color={color} /> }} />
+    </Tab.Navigator>
+  );
+}
+
+// ── Onglets Chauffeur ─────────────────────────────────────────
+function DriverTabs() {
+  return (
+    <Tab.Navigator screenOptions={tabOptions}>
+      <Tab.Screen name="AvailableRides" component={AvailableRidesScreen} options={{ tabBarLabel: 'Courses',      tabBarIcon: ({ color }) => <TabIcon emoji="🚗" color={color} /> }} />
+      <Tab.Screen name="Subscription"   component={SubscriptionScreen}   options={{ tabBarLabel: 'Abonnement',  tabBarIcon: ({ color }) => <TabIcon emoji="💳" color={color} /> }} />
+      <Tab.Screen name="Leaderboard"    component={LeaderboardScreen}    options={{ tabBarLabel: 'Classement',  tabBarIcon: ({ color }) => <TabIcon emoji="🏆" color={color} /> }} />
+      <Tab.Screen name="History"        component={HistoryScreen}        options={{ tabBarLabel: 'Historique',  tabBarIcon: ({ color }) => <TabIcon emoji="🗂️" color={color} /> }} />
+      <Tab.Screen name="Profile"        component={ProfileScreen}        options={{ tabBarLabel: 'Profil',      tabBarIcon: ({ color }) => <TabIcon emoji="👤" color={color} /> }} />
+    </Tab.Navigator>
+  );
+}
+
+// ── Navigateur principal ──────────────────────────────────────
+export default function AppNavigator({ navigationRef }) {
+  const { user, isAuthenticated, setUser, refreshProfile, refreshToken } = useAuthStore();
+  const [bootstrapping, setBootstrapping] = useState(true);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const appState = useRef(AppState.currentState);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const onboardingDone = await AsyncStorage.getItem('onboarding_done');
+        if (!onboardingDone) { setShowOnboarding(true); setBootstrapping(false); return; }
+
+        const token = await AsyncStorage.getItem('auth_token');
+        const userData = await AsyncStorage.getItem('user_data');
+        if (token && userData) {
+          setUser(JSON.parse(userData));
+          await connectSocket();
+        }
+      } catch {}
+      finally { setBootstrapping(false); }
+    })();
+  }, []);
+
+  // Rafraîchir le profil et le token quand l'app revient au premier plan
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (appState.current.match(/inactive|background/) && nextState === 'active' && isAuthenticated) {
+        refreshProfile();
+        refreshToken();
+        connectSocket();
+      }
+      appState.current = nextState;
+    });
+    return () => sub.remove();
+  }, [isAuthenticated]);
+
+  if (bootstrapping) {
+    return (
+      <View style={{ flex:1, backgroundColor:'#1A1A2E', alignItems:'center', justifyContent:'center' }}>
+        <Text style={{ color:'#E8593C', fontSize:28, fontWeight:'bold' }}>AXON</Text>
+        <Text style={{ color:'white',   fontSize:28, fontWeight:'bold' }}>LINK Drive</Text>
+        <ActivityIndicator color="#E8593C" style={{ marginTop:24 }} />
+      </View>
+    );
+  }
+
+  if (showOnboarding) {
+    return <OnboardingScreen onComplete={() => setShowOnboarding(false)} />;
+  }
+
+  return (
+    <NavigationContainer
+      ref={navigationRef}
+      linking={{
+        prefixes: ['axonlink://'],
+        config: {
+          screens: {
+            RideInProgress: 'ride/:rideId',
+            Chat: 'chat/:rideId',
+            Rating: 'rating/:rideId',
+            RideReceipt: 'receipt/:rideId',
+          },
+        },
+      }}
+    >
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        {!isAuthenticated ? (
+          // ── Auth flow ──
+          <>
+            <Stack.Screen name="Login"        component={LoginScreen} />
+            <Stack.Screen name="ProfileSetup" component={ProfileSetupScreen} />
+          </>
+        ) : user?.role === 'DRIVER' ? (
+          // ── Driver flow ──
+          <>
+            <Stack.Screen name="DriverTabs"      component={DriverTabs} />
+            <Stack.Screen name="Wallet"          component={WalletScreen} />
+            <Stack.Screen name="Earnings"        component={EarningsScreen} />
+            <Stack.Screen name="RideInProgress"  component={RideInProgressScreen} />
+            <Stack.Screen name="Chat"            component={ChatScreen} />
+            <Stack.Screen name="Chatbot"         component={ChatbotScreen} />
+            <Stack.Screen name="EditProfile"     component={EditProfileScreen} />
+            <Stack.Screen name="Legal"           component={LegalScreen} />
+            <Stack.Screen name="Rating"          component={RatingScreen} />
+            <Stack.Screen name="RideReceipt"     component={RideReceiptScreen} />
+            <Stack.Screen name="DriverProfile"   component={DriverProfileScreen} />
+          </>
+        ) : (
+          // ── Passenger flow ──
+          <>
+            <Stack.Screen name="PassengerTabs"   component={PassengerTabs} />
+            <Stack.Screen name="Negotiation"     component={NegotiationScreen} />
+            <Stack.Screen name="RideInProgress"  component={RideInProgressScreen} />
+            <Stack.Screen name="Chat"            component={ChatScreen} />
+            <Stack.Screen name="Chatbot"         component={ChatbotScreen} />
+            <Stack.Screen name="EditProfile"     component={EditProfileScreen} />
+            <Stack.Screen name="Legal"           component={LegalScreen} />
+            <Stack.Screen name="Rating"          component={RatingScreen} />
+            <Stack.Screen name="RideReceipt"     component={RideReceiptScreen} />
+            <Stack.Screen name="DriverProfile"   component={DriverProfileScreen} />
+          </>
+        )}
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+}
+
+// ── Helpers ───────────────────────────────────────────────────
+const TabIcon = ({ emoji, color }) => (
+  <Text style={{ fontSize: 20, opacity: color === '#E8593C' ? 1 : 0.5 }}>{emoji}</Text>
+);
+
+const tabOptions = {
+  headerShown: false,
+  tabBarStyle: {
+    backgroundColor: '#1A1A2E',
+    borderTopColor:  '#2D2D4E',
+    borderTopWidth:  1,
+    paddingBottom:   8,
+    paddingTop:      6,
+    height:          60,
+  },
+  tabBarActiveTintColor:   '#E8593C',
+  tabBarInactiveTintColor: '#8A8A9A',
+  tabBarLabelStyle: { fontSize: 10, marginTop: 2 },
+};

@@ -1,0 +1,471 @@
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
+
+/**
+ * GET /admin/dashboard - KPIs globaux
+ */
+const getDashboard = async (req, res, next) => {
+  try {
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const startOfWeek  = new Date(now); startOfWeek.setDate(now.getDate() - now.getDay());
+
+    const [
+      totalUsers, totalDrivers, totalPassengers,
+      activeSubscriptions, weeklySubscriptions, monthlySubscriptions,
+      totalRides, completedRides, cancelledRides,
+      ridesThisMonth, ridesThisWeek,
+      revenueThisMonth, revenueTotal,
+      pendingRides, avgRating,
+    ] = await Promise.all([
+      prisma.user.count(),
+      prisma.user.count({ where: { role: 'DRIVER' } }),
+      prisma.user.count({ where: { role: 'PASSENGER' } }),
+      prisma.subscription.count({ where: { status: 'ACTIVE', endDate: { gt: now } } }),
+      prisma.subscription.count({ where: { status: 'ACTIVE', plan: 'WEEKLY',  endDate: { gt: now } } }),
+      prisma.subscription.count({ where: { status: 'ACTIVE', plan: 'MONTHLY', endDate: { gt: now } } }),
+      prisma.ride.count(),
+      prisma.ride.count({ where: { status: 'COMPLETED' } }),
+      prisma.ride.count({ where: { status: 'CANCELLED' } }),
+      prisma.ride.count({ where: { createdAt: { gte: startOfMonth } } }),
+      prisma.ride.count({ where: { createdAt: { gte: startOfWeek  } } }),
+      prisma.subscriptionPayment.aggregate({
+        where: { status: 'SUCCESS', paidAt: { gte: startOfMonth } },
+        _sum: { amount: true },
+      }),
+      prisma.subscriptionPayment.aggregate({
+        where: { status: 'SUCCESS' },
+        _sum: { amount: true },
+      }),
+      prisma.ride.count({ where: { status: 'PENDING' } }),
+      prisma.user.aggregate({ where: { role: 'DRIVER' }, _avg: { rating: true } }),
+    ]);
+
+    // Revenu mensuel estimé (abonnements actifs × prix moyen)
+    const monthlyRevenue = (weeklySubscriptions * 1500 * 4) + (monthlySubscriptions * 5000);
+
+    res.json({
+      success: true,
+      data: {
+        users: { total: totalUsers, drivers: totalDrivers, passengers: totalPassengers },
+        subscriptions: {
+          active: activeSubscriptions,
+          weekly: weeklySubscriptions,
+          monthly: monthlySubscriptions,
+          revenueThisMonth: revenueThisMonth._sum.amount || 0,
+          revenueTotal: revenueTotal._sum.amount || 0,
+          estimatedMonthlyRecurring: monthlyRevenue,
+        },
+        rides: {
+          total: totalRides, completed: completedRides, cancelled: cancelledRides,
+          pending: pendingRides, thisMonth: ridesThisMonth, thisWeek: ridesThisWeek,
+          completionRate: totalRides > 0 ? Math.round((completedRides / totalRides) * 100) : 0,
+        },
+        quality: { avgDriverRating: Math.round((avgRating._avg.rating || 0) * 10) / 10 },
+      },
+    });
+  } catch (err) { next(err); }
+};
+
+/**
+ * GET /admin/drivers - Liste des chauffeurs avec statut abonnement
+ */
+const getDrivers = async (req, res, next) => {
+  try {
+    const page  = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 20;
+    const search = req.query.search || '';
+    const filter = req.query.filter || 'all'; // all | active | expired | no_sub
+
+    let subFilter = {};
+    if (filter === 'active')  subFilter = { some:  { status: 'ACTIVE', endDate: { gt: new Date() } } };
+    if (filter === 'expired') subFilter = { some:  { status: 'EXPIRED' } };
+    if (filter === 'no_sub')  subFilter = { none:  {} };
+
+    const where = {
+      role: 'DRIVER',
+      ...(search && { OR: [{ name: { contains: search, mode: 'insensitive' } }, { phone: { contains: search } }] }),
+      ...(filter !== 'all' && { subscriptions: subFilter }),
+    };
+
+    const [drivers, total] = await Promise.all([
+      prisma.user.findMany({
+        where,
+        select: {
+          id: true, name: true, phone: true, avatar: true, rating: true,
+          totalTrips: true, isActive: true, createdAt: true,
+          vehicle: true,
+          subscriptions: {
+            orderBy: { createdAt: 'desc' },
+            take: 1,
+            select: { plan: true, status: true, endDate: true, startDate: true },
+          },
+          _count: { select: { driverReviews: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.user.count({ where }),
+    ]);
+
+    res.json({
+      success: true,
+      data: {
+        drivers: drivers.map(d => ({
+          ...d,
+          currentSubscription: d.subscriptions[0] || null,
+          reviewCount: d._count.driverReviews,
+        })),
+        pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+      },
+    });
+  } catch (err) { next(err); }
+};
+
+/**
+ * GET /admin/rides - Historique de toutes les courses
+ */
+const getRides = async (req, res, next) => {
+  try {
+    const page  = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 20;
+    const status = req.query.status;
+
+    const rides = await prisma.ride.findMany({
+      where: { ...(status && { status }) },
+      include: {
+        passenger: { select: { name: true, phone: true } },
+        driver:    { select: { name: true, phone: true } },
+        review:    { select: { score: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+
+    const total = await prisma.ride.count({ where: { ...(status && { status }) } });
+
+    res.json({
+      success: true,
+      data: { rides, pagination: { page, limit, total, pages: Math.ceil(total / limit) } },
+    });
+  } catch (err) { next(err); }
+};
+
+/**
+ * PATCH /admin/drivers/:id/toggle - Activer/désactiver un chauffeur
+ */
+const toggleDriver = async (req, res, next) => {
+  try {
+    const driver = await prisma.user.findUnique({ where: { id: req.params.id } });
+    if (!driver || driver.role !== 'DRIVER') return res.status(404).json({ success: false, message: 'Chauffeur non trouvé' });
+    const updated = await prisma.user.update({
+      where: { id: req.params.id },
+      data: { isActive: !driver.isActive },
+    });
+    res.json({ success: true, data: { isActive: updated.isActive }, message: `Chauffeur ${updated.isActive ? 'activé' : 'désactivé'}` });
+  } catch (err) { next(err); }
+};
+
+/**
+ * DELETE /admin/reviews/:id - Masquer un avis signalé
+ */
+const hideReview = async (req, res, next) => {
+  try {
+    const review = await prisma.driverReview.update({
+      where: { id: req.params.id },
+      data: { isVisible: false },
+      include: { driver: true },
+    });
+    // Recalculer la note
+    const stats = await prisma.driverReview.aggregate({
+      where: { driverId: review.driverId, isVisible: true },
+      _avg: { score: true },
+    });
+    await prisma.user.update({
+      where: { id: review.driverId },
+      data: { rating: stats._avg.score || 5.0 },
+    });
+    res.json({ success: true, message: 'Avis masqué' });
+  } catch (err) { next(err); }
+};
+
+/**
+ * GET /admin/revenue - Détail des revenus par période
+ */
+const getRevenue = async (req, res, next) => {
+  try {
+    const months = parseInt(req.query.months) || 6;
+    const results = [];
+
+    for (let i = months - 1; i >= 0; i--) {
+      const start = new Date(); start.setMonth(start.getMonth() - i); start.setDate(1); start.setHours(0,0,0,0);
+      const end   = new Date(start); end.setMonth(end.getMonth() + 1);
+
+      const [payments, newDrivers] = await Promise.all([
+        prisma.subscriptionPayment.aggregate({
+          where: { status: 'SUCCESS', paidAt: { gte: start, lt: end } },
+          _sum: { amount: true },
+          _count: { id: true },
+        }),
+        prisma.user.count({ where: { role: 'DRIVER', createdAt: { gte: start, lt: end } } }),
+      ]);
+
+      results.push({
+        month: start.toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' }),
+        revenue: payments._sum.amount || 0,
+        transactions: payments._count.id,
+        newDrivers,
+      });
+    }
+
+    res.json({ success: true, data: results });
+  } catch (err) { next(err); }
+};
+
+/**
+ * GET /admin/reviews - Liste de tous les avis avec stats
+ */
+const getReviews = async (req, res, next) => {
+  try {
+    const page  = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 20;
+    const score = req.query.score ? parseInt(req.query.score) : null;
+    const search = req.query.search || '';
+    const visible = req.query.visible;
+
+    const where = {
+      ...(score && { score }),
+      ...(visible !== undefined && { isVisible: visible === 'true' }),
+      ...(search && {
+        OR: [
+          { driver: { name: { contains: search, mode: 'insensitive' } } },
+          { passenger: { name: { contains: search, mode: 'insensitive' } } },
+          { comment: { contains: search, mode: 'insensitive' } },
+        ],
+      }),
+    };
+
+    const [reviews, total, avgScore] = await Promise.all([
+      prisma.driverReview.findMany({
+        where,
+        include: {
+          driver: { select: { id: true, name: true, phone: true, rating: true } },
+          passenger: { select: { id: true, name: true } },
+          ride: { select: { pickupAddress: true, dropoffAddress: true, finalPrice: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.driverReview.count({ where }),
+      prisma.driverReview.aggregate({
+        where: { isVisible: true },
+        _avg: { score: true },
+        _count: { score: true },
+      }),
+    ]);
+
+    const distribution = await Promise.all(
+      [1, 2, 3, 4, 5].map(async (s) => ({
+        score: s,
+        count: await prisma.driverReview.count({ where: { score: s, isVisible: true } }),
+      }))
+    );
+
+    const hiddenCount = await prisma.driverReview.count({ where: { isVisible: false } });
+    const positiveCount = distribution.filter(d => d.score >= 4).reduce((sum, d) => sum + d.count, 0);
+    const totalVisible = distribution.reduce((sum, d) => sum + d.count, 0);
+
+    res.json({
+      success: true,
+      data: {
+        reviews,
+        pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+        stats: {
+          average: Math.round((avgScore._avg.score || 0) * 10) / 10,
+          total: avgScore._count.score,
+          hidden: hiddenCount,
+          positiveRate: totalVisible > 0 ? Math.round((positiveCount / totalVisible) * 100) : 0,
+          distribution,
+        },
+      },
+    });
+  } catch (err) { next(err); }
+};
+
+/**
+ * GET /admin/revenue/details - Revenus détaillés avec breakdown et paiements récents
+ */
+const getRevenueDetails = async (req, res, next) => {
+  try {
+    const months = parseInt(req.query.months) || 12;
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+    const monthly = [];
+    for (let i = months - 1; i >= 0; i--) {
+      const start = new Date(); start.setMonth(start.getMonth() - i); start.setDate(1); start.setHours(0,0,0,0);
+      const end   = new Date(start); end.setMonth(end.getMonth() + 1);
+      const [payments, newDrivers] = await Promise.all([
+        prisma.subscriptionPayment.aggregate({
+          where: { status: 'SUCCESS', paidAt: { gte: start, lt: end } },
+          _sum: { amount: true },
+          _count: { id: true },
+        }),
+        prisma.user.count({ where: { role: 'DRIVER', createdAt: { gte: start, lt: end } } }),
+      ]);
+      monthly.push({
+        month: start.toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' }),
+        revenue: payments._sum.amount || 0,
+        transactions: payments._count.id,
+        newDrivers,
+      });
+    }
+
+    const [weeklyRev, monthlyRev, totalRev, thisMonthRev] = await Promise.all([
+      prisma.subscriptionPayment.aggregate({
+        where: { status: 'SUCCESS', plan: 'WEEKLY' },
+        _sum: { amount: true }, _count: { id: true },
+      }),
+      prisma.subscriptionPayment.aggregate({
+        where: { status: 'SUCCESS', plan: 'MONTHLY' },
+        _sum: { amount: true }, _count: { id: true },
+      }),
+      prisma.subscriptionPayment.aggregate({
+        where: { status: 'SUCCESS' },
+        _sum: { amount: true },
+      }),
+      prisma.subscriptionPayment.aggregate({
+        where: { status: 'SUCCESS', paidAt: { gte: startOfMonth } },
+        _sum: { amount: true }, _count: { id: true },
+      }),
+    ]);
+
+    const recentPayments = await prisma.subscriptionPayment.findMany({
+      where: { status: 'SUCCESS' },
+      include: {
+        subscription: {
+          include: { driver: { select: { name: true, phone: true } } },
+        },
+      },
+      orderBy: { paidAt: 'desc' },
+      take: 30,
+    });
+
+    const lastMonth = monthly.length >= 2 ? monthly[monthly.length - 2].revenue : 0;
+    const thisMonth = monthly.length >= 1 ? monthly[monthly.length - 1].revenue : 0;
+    const growth = lastMonth > 0 ? Math.round(((thisMonth - lastMonth) / lastMonth) * 100) : 0;
+
+    res.json({
+      success: true,
+      data: {
+        summary: {
+          totalRevenue: totalRev._sum.amount || 0,
+          revenueThisMonth: thisMonthRev._sum.amount || 0,
+          transactionsThisMonth: thisMonthRev._count.id,
+          growth,
+        },
+        planBreakdown: {
+          weekly:  { revenue: weeklyRev._sum.amount || 0, count: weeklyRev._count.id },
+          monthly: { revenue: monthlyRev._sum.amount || 0, count: monthlyRev._count.id },
+        },
+        monthly,
+        recentPayments: recentPayments.map(p => ({
+          id: p.id,
+          amount: p.amount,
+          plan: p.plan,
+          driverName: p.subscription?.driver?.name || '—',
+          driverPhone: p.subscription?.driver?.phone || '—',
+          paidAt: p.paidAt,
+          reference: p.myNitaReference,
+        })),
+      },
+    });
+  } catch (err) { next(err); }
+};
+
+const exportRidesCSV = async (req, res, next) => {
+  try {
+    const rides = await prisma.ride.findMany({
+      include: {
+        passenger: { select: { name: true, phone: true } },
+        driver: { select: { name: true, phone: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 1000,
+    });
+
+    const header = 'ID,Date,Passager,Tel Passager,Chauffeur,Tel Chauffeur,Départ,Arrivée,Budget,Prix Final,Statut\n';
+    const rows = rides.map(r =>
+      `"${r.id}","${r.createdAt.toISOString()}","${r.passenger?.name || ''}","${r.passenger?.phone || ''}","${r.driver?.name || ''}","${r.driver?.phone || ''}","${(r.pickupAddress || '').replace(/"/g, '""')}","${(r.dropoffAddress || '').replace(/"/g, '""')}",${r.passengerBudget},${r.finalPrice || ''},${r.status}`
+    ).join('\n');
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename=courses_${new Date().toISOString().slice(0, 10)}.csv`);
+    res.send('﻿' + header + rows);
+  } catch (err) { next(err); }
+};
+
+const exportRevenueCSV = async (req, res, next) => {
+  try {
+    const payments = await prisma.subscriptionPayment.findMany({
+      where: { status: 'SUCCESS' },
+      include: {
+        subscription: { include: { driver: { select: { name: true, phone: true } } } },
+      },
+      orderBy: { paidAt: 'desc' },
+      take: 1000,
+    });
+
+    const header = 'ID,Date,Chauffeur,Téléphone,Plan,Montant,Référence\n';
+    const rows = payments.map(p =>
+      `"${p.id}","${p.paidAt?.toISOString() || ''}","${p.subscription?.driver?.name || ''}","${p.subscription?.driver?.phone || ''}",${p.plan},${p.amount},"${p.myNitaReference || ''}"`
+    ).join('\n');
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename=revenus_${new Date().toISOString().slice(0, 10)}.csv`);
+    res.send('﻿' + header + rows);
+  } catch (err) { next(err); }
+};
+
+const getRecentActivity = async (req, res, next) => {
+  try {
+    const [recentRides, recentPayments, recentReviews] = await Promise.all([
+      prisma.ride.findMany({
+        select: { id: true, status: true, createdAt: true, passenger: { select: { name: true } }, pickupAddress: true },
+        orderBy: { createdAt: 'desc' }, take: 5,
+      }),
+      prisma.subscriptionPayment.findMany({
+        where: { status: 'SUCCESS' },
+        select: { amount: true, plan: true, paidAt: true, subscription: { select: { driver: { select: { name: true } } } } },
+        orderBy: { paidAt: 'desc' }, take: 5,
+      }),
+      prisma.driverReview.findMany({
+        select: { score: true, createdAt: true, driver: { select: { name: true } }, passenger: { select: { name: true } } },
+        orderBy: { createdAt: 'desc' }, take: 5,
+      }),
+    ]);
+
+    const events = [
+      ...recentRides.map(r => ({
+        type: 'ride', time: r.createdAt,
+        text: `${r.passenger?.name} a demandé une course depuis ${r.pickupAddress?.split(',')[0]}`,
+        status: r.status,
+      })),
+      ...recentPayments.map(p => ({
+        type: 'payment', time: p.paidAt,
+        text: `${p.subscription?.driver?.name} a payé ${p.amount.toLocaleString()} F (${p.plan === 'WEEKLY' ? 'hebdo' : 'mensuel'})`,
+      })),
+      ...recentReviews.map(r => ({
+        type: 'review', time: r.createdAt,
+        text: `${r.passenger?.name} a noté ${r.driver?.name} ${'⭐'.repeat(r.score)}`,
+      })),
+    ].sort((a, b) => new Date(b.time) - new Date(a.time)).slice(0, 10);
+
+    res.json({ success: true, data: events });
+  } catch (err) { next(err); }
+};
+
+module.exports = { getDashboard, getDrivers, getRides, toggleDriver, hideReview, getRevenue, getReviews, getRevenueDetails, exportRidesCSV, exportRevenueCSV, getRecentActivity };

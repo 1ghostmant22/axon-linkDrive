@@ -1,0 +1,118 @@
+import React from 'react';
+import { View, Text, TouchableOpacity, Share, ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+const Row = ({ label, value, bold, color }) => (
+  <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#2D2D4E20' }}>
+    <Text style={{ color: '#8A8A9A', fontSize: 13 }}>{label}</Text>
+    <Text style={{ color: color || 'white', fontSize: 13, fontWeight: bold ? 'bold' : '500' }}>{value}</Text>
+  </View>
+);
+
+export default function RideReceiptScreen({ navigation, route }) {
+  const ride = route.params?.ride;
+
+  if (!ride) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#1A1A2E', justifyContent: 'center', alignItems: 'center' }}>
+        <Text style={{ color: '#8A8A9A' }}>Aucune donnée de course</Text>
+      </SafeAreaView>
+    );
+  }
+
+  const date = new Date(ride.completedAt || ride.createdAt);
+  const duration = ride.startedAt && ride.completedAt
+    ? Math.round((new Date(ride.completedAt) - new Date(ride.startedAt)) / 60000)
+    : null;
+
+  const handleShare = async () => {
+    const msg = `🧾 Reçu Axon Link Drive\n📅 ${date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })}\n📍 ${ride.pickupAddress} → ${ride.dropoffAddress}\n💰 ${ride.finalPrice?.toLocaleString()} FCFA\n🚗 Chauffeur : ${ride.driver?.name || '—'}\n⭐ Note : ${ride.review?.score || '—'}/5`;
+    try { await Share.share({ message: msg }); } catch {}
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#1A1A2E' }}>
+      <ScrollView style={{ flex: 1, padding: 20 }}>
+        {/* Header */}
+        <View style={{ alignItems: 'center', marginBottom: 24 }}>
+          <View style={{
+            width: 70, height: 70, borderRadius: 35, backgroundColor: '#22C55E20',
+            alignItems: 'center', justifyContent: 'center', marginBottom: 14,
+            borderWidth: 2, borderColor: '#22C55E40',
+          }}>
+            <Text style={{ fontSize: 32 }}>✅</Text>
+          </View>
+          <Text style={{ color: 'white', fontSize: 22, fontWeight: 'bold' }}>Course terminée</Text>
+          <Text style={{ color: '#8A8A9A', fontSize: 13, marginTop: 4 }}>
+            {date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+          </Text>
+        </View>
+
+        {/* Montant */}
+        <View style={{
+          backgroundColor: '#2D2D4E', borderRadius: 20, padding: 24, alignItems: 'center',
+          marginBottom: 20, borderWidth: 1, borderColor: '#E8593C30',
+        }}>
+          <Text style={{ color: '#8A8A9A', fontSize: 12, marginBottom: 6 }}>Montant payé</Text>
+          <Text style={{ color: '#E8593C', fontSize: 36, fontWeight: 'bold' }}>
+            {ride.finalPrice?.toLocaleString() || '—'}
+          </Text>
+          <Text style={{ color: '#8A8A9A', fontSize: 14 }}>FCFA</Text>
+        </View>
+
+        {/* Détails */}
+        <View style={{ backgroundColor: '#2D2D4E', borderRadius: 18, padding: 18, marginBottom: 20 }}>
+          <Text style={{ color: 'white', fontWeight: '600', fontSize: 15, marginBottom: 10 }}>Détails du trajet</Text>
+          <Row label="Départ" value={ride.pickupAddress?.split(',')[0] || '—'} />
+          <Row label="Arrivée" value={ride.dropoffAddress?.split(',')[0] || '—'} />
+          <Row label="Budget initial" value={`${ride.passengerBudget?.toLocaleString()} FCFA`} />
+          <Row label="Prix négocié" value={`${ride.finalPrice?.toLocaleString()} FCFA`} bold color="#E8593C" />
+          {ride.distanceKm && <Row label="Distance" value={`${ride.distanceKm} km`} />}
+          {duration && <Row label="Durée" value={`${duration} min`} />}
+        </View>
+
+        {/* Chauffeur */}
+        {ride.driver && (
+          <View style={{ backgroundColor: '#2D2D4E', borderRadius: 18, padding: 18, marginBottom: 20 }}>
+            <Text style={{ color: 'white', fontWeight: '600', fontSize: 15, marginBottom: 12 }}>Chauffeur</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: '#E8593C20', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#E8593C', fontWeight: 'bold', fontSize: 18 }}>
+                  {ride.driver.name?.[0]?.toUpperCase()}
+                </Text>
+              </View>
+              <View>
+                <Text style={{ color: 'white', fontWeight: '600', fontSize: 15 }}>{ride.driver.name}</Text>
+                <Text style={{ color: '#8A8A9A', fontSize: 12 }}>
+                  ⭐ {ride.driver.rating?.toFixed(1)}
+                  {ride.driver.vehicle ? ` · ${ride.driver.vehicle.type} ${ride.driver.vehicle.brand}` : ''}
+                </Text>
+              </View>
+            </View>
+          </View>
+        )}
+
+        {/* ID course */}
+        <View style={{ backgroundColor: '#2D2D4E', borderRadius: 14, padding: 14, marginBottom: 24 }}>
+          <Row label="Réf. course" value={`#${ride.id?.slice(0, 8).toUpperCase()}`} />
+        </View>
+
+        {/* Actions */}
+        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 32 }}>
+          <TouchableOpacity
+            onPress={handleShare}
+            style={{ flex: 1, backgroundColor: '#2D2D4E', borderRadius: 16, paddingVertical: 16, alignItems: 'center', borderWidth: 1, borderColor: '#3D3D5E' }}
+          >
+            <Text style={{ color: 'white', fontWeight: '600' }}>📤 Partager le reçu</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('PassengerTabs')}
+            style={{ flex: 1, backgroundColor: '#E8593C', borderRadius: 16, paddingVertical: 16, alignItems: 'center' }}
+          >
+            <Text style={{ color: 'white', fontWeight: 'bold' }}>🏠 Accueil</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
