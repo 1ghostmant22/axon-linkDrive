@@ -125,8 +125,9 @@ const initiateSubscription = async (req, res, next) => {
 const myNitaCallback = async (req, res, next) => {
   try {
     const signature = req.headers['x-mynita-signature'];
-    if (signature && !validateWebhookSignature(req.body, signature)) {
-      return res.status(401).json({ success: false, message: 'Signature invalide' });
+    if (process.env.NODE_ENV !== 'development') {
+      if (!signature) return res.status(401).json({ success: false, message: 'Signature manquante' });
+      if (!validateWebhookSignature(req.body, signature)) return res.status(401).json({ success: false, message: 'Signature invalide' });
     }
 
     const { reference, order_id, status, paid_at } = req.body;

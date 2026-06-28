@@ -1,8 +1,9 @@
 const router = require('express').Router();
 const { authenticate, requireRole } = require('../middlewares/auth');
+const { apiLimiter } = require('../middlewares/rateLimiter');
 const { getDashboard, getDrivers, getRides, toggleDriver, hideReview, getRevenue, getReviews, getRevenueDetails, exportRidesCSV, exportRevenueCSV, getRecentActivity } = require('../controllers/admin.controller');
 
-router.use(authenticate, requireRole('ADMIN'));
+router.use(apiLimiter, authenticate, requireRole('ADMIN'));
 
 router.get('/dashboard',            getDashboard);
 router.get('/drivers',              getDrivers);

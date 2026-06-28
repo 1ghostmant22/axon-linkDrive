@@ -38,12 +38,15 @@ const verifyOtp = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+const ALLOWED_ROLES = ['PASSENGER', 'DRIVER'];
+
 const register = async (req, res, next) => {
   try {
     const { name, email, role } = req.body;
+    const safeRole = ALLOWED_ROLES.includes(role) ? role : 'PASSENGER';
     const user = await prisma.user.update({
       where: { id: req.user.id },
-      data: { name, email, role: role || 'PASSENGER' }
+      data: { name, email, role: safeRole }
     });
     if (role === 'DRIVER') await prisma.wallet.create({ data: { userId: user.id } });
     res.json({ success: true, user });

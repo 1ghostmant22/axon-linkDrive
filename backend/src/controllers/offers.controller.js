@@ -53,8 +53,9 @@ const counterOffer = async (req, res, next) => {
 const acceptOffer = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const offer = await prisma.offer.findUnique({ where: { id } });
+    const offer = await prisma.offer.findUnique({ where: { id }, include: { ride: { select: { passengerId: true } } } });
     if (!offer) return res.status(404).json({ success: false, message: 'Offre non trouvee' });
+    if (offer.ride.passengerId !== req.user.id) return res.status(403).json({ success: false, message: 'Seul le passager peut accepter une offre' });
     const [updatedOffer, updatedRide] = await prisma.$transaction([
       prisma.offer.update({ where: { id }, data: { status: 'ACCEPTED' } }),
       prisma.ride.update({ where: { id: offer.rideId }, data: { status: 'ACCEPTED', driverId: offer.driverId, finalPrice: offer.price } }),
@@ -71,6 +72,9 @@ const acceptOffer = async (req, res, next) => {
 
 const rejectOffer = async (req, res, next) => {
   try {
+    const existing = await prisma.offer.findUnique({ where: { id: req.params.id }, include: { ride: { select: { passengerId: true } } } });
+    if (!existing) return res.status(404).json({ success: false, message: 'Offre non trouvée' });
+    if (existing.ride.passengerId !== req.user.id) return res.status(403).json({ success: false, message: 'Seul le passager peut refuser une offre' });
     const offer = await prisma.offer.update({ where: { id: req.params.id }, data: { status: 'REJECTED' } });
     getIO().to(`user:${offer.driverId}`).emit('offer:rejected', { offerId: req.params.id });
 

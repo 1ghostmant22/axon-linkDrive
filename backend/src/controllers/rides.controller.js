@@ -25,9 +25,20 @@ const getRide = async (req, res, next) => {
   try {
     const ride = await prisma.ride.findUnique({
       where: { id: req.params.id },
-      include: { passenger: { select: { id: true, name: true, phone: true, rating: true } }, driver: { select: { id: true, name: true, phone: true, rating: true, vehicle: true } }, offers: true }
+      include: {
+        passenger: { select: { id: true, name: true, rating: true } },
+        driver: { select: { id: true, name: true, rating: true, vehicle: true } },
+        offers: true,
+      },
     });
     if (!ride) return res.status(404).json({ success: false, message: 'Course non trouvee' });
+
+    // Exposer le téléphone uniquement aux participants de la course
+    if (req.user.id === ride.passengerId || req.user.id === ride.driverId) {
+      if (ride.passenger) ride.passenger.phone = (await prisma.user.findUnique({ where: { id: ride.passengerId }, select: { phone: true } })).phone;
+      if (ride.driver) ride.driver.phone = (await prisma.user.findUnique({ where: { id: ride.driverId }, select: { phone: true } }))?.phone;
+    }
+
     res.json({ success: true, data: ride });
   } catch (err) { next(err); }
 };
@@ -41,6 +52,11 @@ const getNearbyRides = async (req, res, next) => {
 
 const cancelRide = async (req, res, next) => {
   try {
+    const existing = await prisma.ride.findUnique({ where: { id: req.params.id } });
+    if (!existing) return res.status(404).json({ success: false, message: 'Course non trouvée' });
+    if (existing.passengerId !== req.user.id && existing.driverId !== req.user.id) {
+      return res.status(403).json({ success: false, message: 'Non autorisé' });
+    }
     const ride = await prisma.ride.update({ where: { id: req.params.id }, data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: req.body.reason } });
 
     // Push à l'autre partie
@@ -57,16 +73,24 @@ const cancelRide = async (req, res, next) => {
 
 const startRide = async (req, res, next) => {
   try {
+    const existing = await prisma.ride.findUnique({ where: { id: req.params.id } });
+    if (!existing) return res.status(404).json({ success: false, message: 'Course non trouvée' });
+    if (existing.driverId !== req.user.id) return res.status(403).json({ success: false, message: 'Seul le chauffeur assigné peut démarrer la course' });
+    if (existing.status !== 'ACCEPTED') return res.status(400).json({ success: false, message: 'La course doit être acceptée pour démarrer' });
+
     const ride = await prisma.ride.update({ where: { id: req.params.id }, data: { status: 'STARTED', startedAt: new Date() } });
-
     sendPush(ride.passengerId, '🚀 Course démarrée !', 'Votre chauffeur a commencé le trajet', { type: 'RIDE_STARTED', rideId: ride.id });
-
     res.json({ success: true, data: ride });
   } catch (err) { next(err); }
 };
 
 const completeRide = async (req, res, next) => {
   try {
+    const existing = await prisma.ride.findUnique({ where: { id: req.params.id } });
+    if (!existing) return res.status(404).json({ success: false, message: 'Course non trouvée' });
+    if (existing.driverId !== req.user.id) return res.status(403).json({ success: false, message: 'Seul le chauffeur assigné peut terminer la course' });
+    if (existing.status !== 'STARTED') return res.status(400).json({ success: false, message: 'La course doit être en cours' });
+
     const ride = await prisma.ride.update({ where: { id: req.params.id }, data: { status: 'COMPLETED', completedAt: new Date() } });
     await prisma.user.update({ where: { id: req.user.id }, data: { totalTrips: { increment: 1 } } });
     if (ride.driverId) {
