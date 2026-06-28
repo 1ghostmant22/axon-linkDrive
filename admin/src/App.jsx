@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall } from 'lucide-react';
+import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall, Tag } from 'lucide-react';
 import Dashboard from './pages/Dashboard';
 import Drivers   from './pages/Drivers';
 import Reviews   from './pages/Reviews';
@@ -9,6 +9,7 @@ import Rides     from './pages/Rides';
 import Login     from './pages/Login';
 import UsersPage from './pages/Users';
 import Dispatch  from './pages/Dispatch';
+import Promos    from './pages/Promos';
 
 const NAV = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -18,6 +19,7 @@ const NAV = [
   { to: '/revenue',   icon: Receipt,         label: 'Revenus' },
   { to: '/users',     icon: Users,           label: 'Utilisateurs' },
   { to: '/dispatch',  icon: PhoneCall,       label: 'Dispatch' },
+  { to: '/promos',    icon: Tag,             label: 'Promos' },
 ];
 
 const PAGE_TITLES = {
@@ -28,6 +30,7 @@ const PAGE_TITLES = {
   '/revenue':   'Revenus & Finances',
   '/users':     'Utilisateurs',
   '/dispatch':  'Dispatch',
+  '/promos':    'Codes Promo',
 };
 
 function Sidebar({ onLogout }) {
@@ -150,6 +153,7 @@ export default function App() {
           <Route path="/revenue"   element={<Revenue />} />
           <Route path="/users"     element={<UsersPage />} />
           <Route path="/dispatch"  element={<Dispatch />} />
+          <Route path="/promos"    element={<Promos />} />
           <Route path="*"          element={<Navigate to="/dashboard" />} />
         </Routes>
       </Layout>

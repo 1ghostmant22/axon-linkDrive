@@ -15,4 +15,5 @@ router.use('/chat',          require('./chat.routes'));
 router.use('/chatbot',       require('./chatbot.routes'));
 router.use('/referral',      require('./referral.routes'));
 router.use('/favorites',     require('./favorites.routes'));
+router.use('/promo',         require('./promo.routes'));
 module.exports = router;

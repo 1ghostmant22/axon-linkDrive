@@ -29,6 +29,11 @@ model User {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  @@index([role])
+  @@index([phone])
+  @@index([isActive])
+  @@index([createdAt])
+
   ridesAsPassenger  Ride[]         @relation("PassengerRides")
   ridesAsDriver     Ride[]         @relation("DriverRides")
   vehicle           Vehicle?
@@ -90,6 +95,11 @@ model Ride {
   messages          Message[]
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
+
+  @@index([status])
+  @@index([passengerId])
+  @@index([driverId])
+  @@index([createdAt])
 }
 
 model Offer {
@@ -105,6 +115,10 @@ model Offer {
   expiresAt DateTime
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
+
+  @@index([rideId])
+  @@index([driverId, status])
+  @@index([createdAt])
 }
 
 model Rating {
@@ -159,6 +173,34 @@ model PushToken {
   createdAt DateTime @default(now())
 }
 
+// ─── CODES PROMO ──────────────────────────────────────────────
+
+model PromoCode {
+  id            String   @id @default(uuid())
+  code          String   @unique
+  discountType  String   // PERCENTAGE | FIXED
+  discountValue Int      // % ou montant FCFA
+  maxUses       Int      @default(100)
+  usedCount     Int      @default(0)
+  minBudget     Int      @default(0)
+  expiresAt     DateTime?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  usages        PromoUsage[]
+}
+
+model PromoUsage {
+  id          String   @id @default(uuid())
+  promoCodeId String
+  promoCode   PromoCode @relation(fields: [promoCodeId], references: [id])
+  userId      String
+  rideId      String?
+  discount    Int
+  createdAt   DateTime @default(now())
+
+  @@unique([promoCodeId, userId])
+}
+
 // ─── FAVORIS ──────────────────────────────────────────────────
 
 model FavoriteDriver {
@@ -199,6 +241,9 @@ model Subscription {
   payments   SubscriptionPayment[]
   createdAt  DateTime           @default(now())
   updatedAt  DateTime           @updatedAt
+
+  @@index([driverId, status])
+  @@index([endDate])
 }
 
 model SubscriptionPayment {
@@ -214,6 +259,9 @@ model SubscriptionPayment {
   paidAt          DateTime?
   failureReason   String?
   createdAt       DateTime         @default(now())
+
+  @@index([status])
+  @@index([paidAt])
 }
 
 // ─── ÉVALUATIONS ──────────────────────────────────────────────

@@ -73,6 +73,7 @@ export default function ProfileScreen({ navigation }) {
         {/* Menu */}
         <View style={{ backgroundColor:'#2D2D4E', borderRadius:18, paddingHorizontal:16, marginBottom:16 }}>
           <Row emoji="✏️" label="Modifier le profil"    onPress={() => navigation.navigate('EditProfile')} />
+          <Row emoji="🔔" label="Notifications"            value="Gérer" onPress={() => navigation.navigate('NotifSettings')} />
           <Row emoji="🔒" label="Changer de mot de passe" value="Géré par OTP SMS" onPress={() => {}} />
           {isDriver && <Row emoji="📊" label="Mes gains"           onPress={() => navigation.navigate('Earnings')} value="Jour, semaine, mois" />}
           {isDriver && <Row emoji="💰" label="Mon wallet"         onPress={() => navigation.navigate('Wallet')} value="Solde & retraits" />}
