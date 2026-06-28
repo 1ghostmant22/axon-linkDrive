@@ -32,6 +32,7 @@ import ChatScreen from '../screens/shared/ChatScreen';
 import ChatbotScreen from '../screens/shared/ChatbotScreen';
 import EditProfileScreen from '../screens/shared/EditProfileScreen';
 import LegalScreen from '../screens/shared/LegalScreen';
+import ReferralScreen from '../screens/shared/ReferralScreen';
 import RideReceiptScreen from '../screens/shared/RideReceiptScreen';
 import DriverProfileScreen from '../screens/shared/DriverProfileScreen';
 
@@ -147,6 +148,7 @@ export default function AppNavigator({ navigationRef }) {
             <Stack.Screen name="Chatbot"         component={ChatbotScreen} />
             <Stack.Screen name="EditProfile"     component={EditProfileScreen} />
             <Stack.Screen name="Legal"           component={LegalScreen} />
+            <Stack.Screen name="Referral"        component={ReferralScreen} />
             <Stack.Screen name="Rating"          component={RatingScreen} />
             <Stack.Screen name="RideReceipt"     component={RideReceiptScreen} />
             <Stack.Screen name="DriverProfile"   component={DriverProfileScreen} />
@@ -164,6 +166,7 @@ export default function AppNavigator({ navigationRef }) {
             <Stack.Screen name="Rating"          component={RatingScreen} />
             <Stack.Screen name="RideReceipt"     component={RideReceiptScreen} />
             <Stack.Screen name="DriverProfile"   component={DriverProfileScreen} />
+            <Stack.Screen name="Referral"        component={ReferralScreen} />
           </>
         )}
       </Stack.Navigator>

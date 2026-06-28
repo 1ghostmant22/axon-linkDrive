@@ -79,6 +79,7 @@ export default function ProfileScreen({ navigation }) {
         </View>
 
         <View style={{ backgroundColor:'#2D2D4E', borderRadius:18, paddingHorizontal:16, marginBottom:16 }}>
+          <Row emoji="🎁" label="Parrainage" value="Invitez et gagnez 500 F" onPress={() => navigation.navigate('Referral')} />
           <Row emoji="🤖" label="Assistant Axon Link" value="Posez vos questions" onPress={() => navigation.navigate('Chatbot')} />
           <Row emoji="📞" label="Support"          onPress={() => Alert.alert('Support', 'Contactez-nous: support@axonlink.ne')} />
           <Row emoji="📋" label="Conditions d'utilisation" onPress={() => navigation.navigate('Legal', { type: 'terms' })} />

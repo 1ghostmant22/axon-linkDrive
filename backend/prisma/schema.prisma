@@ -42,6 +42,10 @@ model User {
   driverReviews     DriverReview[] @relation("DriverReviews")
   passengerReviews  DriverReview[] @relation("PassengerReviews")
   messages          Message[]      @relation("UserMessages")
+  referralCode      String?        @unique
+  referredBy        String?
+  referrer          User?          @relation("Referrals", fields: [referredBy], references: [id])
+  referrals         User[]         @relation("Referrals")
 }
 
 model Vehicle {

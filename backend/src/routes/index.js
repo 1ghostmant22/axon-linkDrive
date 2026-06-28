@@ -13,4 +13,5 @@ router.use('/users',         require('./users.routes'));
 router.use('/push',          require('./push.routes'));
 router.use('/chat',          require('./chat.routes'));
 router.use('/chatbot',       require('./chatbot.routes'));
+router.use('/referral',      require('./referral.routes'));
 module.exports = router;
