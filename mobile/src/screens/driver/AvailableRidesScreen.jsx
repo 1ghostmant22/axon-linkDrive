@@ -13,6 +13,7 @@ export default function AvailableRidesScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(null);
   const [counterOffers, setCounterOffers] = useState({});
+  const [isOnline, setIsOnline] = useState(false);
   const { makeOffer } = useNegotiationStore();
 
   useEffect(() => {
@@ -23,6 +24,7 @@ export default function AvailableRidesScreen({ navigation }) {
       const socket = getSocket();
 
       socket?.emit('driver:online', { lat: loc.coords.latitude, lng: loc.coords.longitude });
+      setIsOnline(true);
 
       // Nouvelle course disponible
       socket?.on('ride:new', async ({ rideId }) => {
@@ -148,8 +150,39 @@ export default function AvailableRidesScreen({ navigation }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#1A1A2E' }}>
       <View style={{ padding: 16, flex: 1 }}>
-        <Text style={{ color: 'white', fontSize: 20, fontWeight: 'bold', marginBottom: 2 }}>Courses disponibles</Text>
-        <Text style={{ color: '#8A8A9A', fontSize: 13, marginBottom: 16 }}>Proposez votre prix pour chaque course</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
+          <Text style={{ color: 'white', fontSize: 20, fontWeight: 'bold' }}>Courses disponibles</Text>
+          <TouchableOpacity
+            onPress={async () => {
+              const socket = getSocket();
+              if (isOnline) {
+                socket?.emit('driver:offline');
+                setIsOnline(false);
+                setRides([]);
+              } else {
+                const loc = await Location.getCurrentPositionAsync({});
+                socket?.emit('driver:online', { lat: loc.coords.latitude, lng: loc.coords.longitude });
+                setIsOnline(true);
+                const res = await apiClient.get('/rides/nearby');
+                if (res.success) setRides(res.data);
+              }
+            }}
+            style={{
+              flexDirection: 'row', alignItems: 'center', gap: 6,
+              paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20,
+              backgroundColor: isOnline ? '#22C55E20' : '#E74C3C20',
+              borderWidth: 1, borderColor: isOnline ? '#22C55E' : '#E74C3C40',
+            }}
+          >
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: isOnline ? '#22C55E' : '#E74C3C' }} />
+            <Text style={{ color: isOnline ? '#22C55E' : '#E74C3C', fontSize: 12, fontWeight: '600' }}>
+              {isOnline ? 'En ligne' : 'Hors ligne'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+        <Text style={{ color: '#8A8A9A', fontSize: 13, marginBottom: 16 }}>
+          {isOnline ? 'Proposez votre prix pour chaque course' : 'Passez en ligne pour recevoir des courses'}
+        </Text>
 
         {loading ? (
           <ActivityIndicator size="large" color="#E8593C" style={{ marginTop: 40 }} />

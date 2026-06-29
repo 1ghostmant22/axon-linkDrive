@@ -2,6 +2,10 @@ const router = require('express').Router();
 const { authenticate, requireRole } = require('../middlewares/auth');
 const { apiLimiter } = require('../middlewares/rateLimiter');
 const { getDashboard, getDrivers, getRides, toggleDriver, hideReview, getRevenue, getReviews, getRevenueDetails, exportRidesCSV, exportRevenueCSV, getRecentActivity } = require('../controllers/admin.controller');
+const { getAlerts, resolveAlert } = require('../controllers/sos.controller');
+const { getAllDocuments, reviewDocument } = require('../controllers/documents.controller');
+const { getSettings, updateSettings } = require('../controllers/settings.controller');
+const { sendAnnouncement, getAnnouncements } = require('../controllers/announcements.controller');
 
 router.use(apiLimiter, authenticate, requireRole('ADMIN'));
 
@@ -16,5 +20,21 @@ router.delete('/reviews/:id',       hideReview);
 router.get('/export/rides',         exportRidesCSV);
 router.get('/export/revenue',       exportRevenueCSV);
 router.get('/activity',             getRecentActivity);
+
+// SOS
+router.get('/sos',                  getAlerts);
+router.patch('/sos/:id/resolve',    resolveAlert);
+
+// Documents chauffeurs
+router.get('/documents',                getAllDocuments);
+router.patch('/documents/:id/review',   reviewDocument);
+
+// Paramètres
+router.get('/settings',             getSettings);
+router.patch('/settings',           updateSettings);
+
+// Annonces
+router.get('/announcements',        getAnnouncements);
+router.post('/announcements',       sendAnnouncement);
 
 module.exports = router;

@@ -37,6 +37,9 @@ import ReferralScreen from '../screens/shared/ReferralScreen';
 import NotificationSettingsScreen from '../screens/shared/NotificationSettingsScreen';
 import RideReceiptScreen from '../screens/shared/RideReceiptScreen';
 import DriverProfileScreen from '../screens/shared/DriverProfileScreen';
+import EmergencyContactsScreen from '../screens/shared/EmergencyContactsScreen';
+import ScheduledRidesScreen from '../screens/passenger/ScheduledRidesScreen';
+import DocumentsScreen from '../screens/driver/DocumentsScreen';
 
 const Stack = createStackNavigator();
 const Tab   = createBottomTabNavigator();
@@ -143,35 +146,39 @@ export default function AppNavigator({ navigationRef }) {
         ) : user?.role === 'DRIVER' ? (
           // ── Driver flow ──
           <>
-            <Stack.Screen name="DriverTabs"      component={DriverTabs} />
-            <Stack.Screen name="Wallet"          component={WalletScreen} />
-            <Stack.Screen name="Earnings"        component={EarningsScreen} />
-            <Stack.Screen name="RideInProgress"  component={RideInProgressScreen} />
-            <Stack.Screen name="Chat"            component={ChatScreen} />
-            <Stack.Screen name="Chatbot"         component={ChatbotScreen} />
-            <Stack.Screen name="EditProfile"     component={EditProfileScreen} />
-            <Stack.Screen name="Legal"           component={LegalScreen} />
-            <Stack.Screen name="Referral"        component={ReferralScreen} />
-            <Stack.Screen name="NotifSettings"   component={NotificationSettingsScreen} />
-            <Stack.Screen name="Rating"          component={RatingScreen} />
-            <Stack.Screen name="RideReceipt"     component={RideReceiptScreen} />
-            <Stack.Screen name="DriverProfile"   component={DriverProfileScreen} />
+            <Stack.Screen name="DriverTabs"         component={DriverTabs} />
+            <Stack.Screen name="Wallet"             component={WalletScreen} />
+            <Stack.Screen name="Earnings"           component={EarningsScreen} />
+            <Stack.Screen name="RideInProgress"     component={RideInProgressScreen} />
+            <Stack.Screen name="Chat"               component={ChatScreen} />
+            <Stack.Screen name="Chatbot"            component={ChatbotScreen} />
+            <Stack.Screen name="EditProfile"        component={EditProfileScreen} />
+            <Stack.Screen name="Legal"              component={LegalScreen} />
+            <Stack.Screen name="Referral"           component={ReferralScreen} />
+            <Stack.Screen name="NotifSettings"      component={NotificationSettingsScreen} />
+            <Stack.Screen name="Rating"             component={RatingScreen} />
+            <Stack.Screen name="RideReceipt"        component={RideReceiptScreen} />
+            <Stack.Screen name="DriverProfile"      component={DriverProfileScreen} />
+            <Stack.Screen name="EmergencyContacts"  component={EmergencyContactsScreen} />
+            <Stack.Screen name="Documents"          component={DocumentsScreen} />
           </>
         ) : (
           // ── Passenger flow ──
           <>
-            <Stack.Screen name="PassengerTabs"   component={PassengerTabs} />
-            <Stack.Screen name="Negotiation"     component={NegotiationScreen} />
-            <Stack.Screen name="RideInProgress"  component={RideInProgressScreen} />
-            <Stack.Screen name="Chat"            component={ChatScreen} />
-            <Stack.Screen name="Chatbot"         component={ChatbotScreen} />
-            <Stack.Screen name="EditProfile"     component={EditProfileScreen} />
-            <Stack.Screen name="Legal"           component={LegalScreen} />
-            <Stack.Screen name="Rating"          component={RatingScreen} />
-            <Stack.Screen name="RideReceipt"     component={RideReceiptScreen} />
-            <Stack.Screen name="DriverProfile"   component={DriverProfileScreen} />
-            <Stack.Screen name="Referral"        component={ReferralScreen} />
-            <Stack.Screen name="NotifSettings"   component={NotificationSettingsScreen} />
+            <Stack.Screen name="PassengerTabs"      component={PassengerTabs} />
+            <Stack.Screen name="Negotiation"        component={NegotiationScreen} />
+            <Stack.Screen name="RideInProgress"     component={RideInProgressScreen} />
+            <Stack.Screen name="Chat"               component={ChatScreen} />
+            <Stack.Screen name="Chatbot"            component={ChatbotScreen} />
+            <Stack.Screen name="EditProfile"        component={EditProfileScreen} />
+            <Stack.Screen name="Legal"              component={LegalScreen} />
+            <Stack.Screen name="Rating"             component={RatingScreen} />
+            <Stack.Screen name="RideReceipt"        component={RideReceiptScreen} />
+            <Stack.Screen name="DriverProfile"      component={DriverProfileScreen} />
+            <Stack.Screen name="Referral"           component={ReferralScreen} />
+            <Stack.Screen name="NotifSettings"      component={NotificationSettingsScreen} />
+            <Stack.Screen name="EmergencyContacts"  component={EmergencyContactsScreen} />
+            <Stack.Screen name="ScheduledRides"     component={ScheduledRidesScreen} />
           </>
         )}
       </Stack.Navigator>

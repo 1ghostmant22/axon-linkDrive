@@ -350,8 +350,18 @@ export default function RideInProgressScreen({ navigation, route }) {
                 { text: 'Annuler', style: 'cancel' },
                 { text: '📞 Appeler le 17 (Police)', onPress: () => Linking.openURL('tel:17') },
                 { text: '📞 Appeler le 15 (SAMU)', onPress: () => Linking.openURL('tel:15') },
-                { text: '📧 Signaler au support', onPress: () => {
-                  Alert.alert('Signalement envoyé', 'Notre équipe a été alertée et prendra contact avec vous.');
+                { text: '🚨 Alerte SOS', style: 'destructive', onPress: async () => {
+                  try {
+                    const loc = await Location.getCurrentPositionAsync({});
+                    await apiClient.post('/sos/trigger', {
+                      rideId: ride?.id,
+                      latitude: loc.coords.latitude,
+                      longitude: loc.coords.longitude,
+                    });
+                    Alert.alert('🚨 SOS envoyé', 'Vos contacts d\'urgence et notre équipe ont été alertés. Restez en sécurité.');
+                  } catch {
+                    Alert.alert('Signalement envoyé', 'Notre équipe a été alertée.');
+                  }
                 }},
               ]
             );

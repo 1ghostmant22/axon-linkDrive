@@ -17,6 +17,7 @@ const getDashboard = async (req, res, next) => {
       ridesThisMonth, ridesThisWeek,
       revenueThisMonth, revenueTotal,
       pendingRides, avgRating,
+      activeSOS, pendingDocs,
     ] = await Promise.all([
       prisma.user.count(),
       prisma.user.count({ where: { role: 'DRIVER' } }),
@@ -39,6 +40,8 @@ const getDashboard = async (req, res, next) => {
       }),
       prisma.ride.count({ where: { status: 'PENDING' } }),
       prisma.user.aggregate({ where: { role: 'DRIVER' }, _avg: { rating: true } }),
+      prisma.sOSAlert.count({ where: { status: 'ACTIVE' } }),
+      prisma.driverDocument.count({ where: { status: 'PENDING' } }),
     ]);
 
     // Revenu mensuel estimé (abonnements actifs × prix moyen)
@@ -62,6 +65,7 @@ const getDashboard = async (req, res, next) => {
           completionRate: totalRides > 0 ? Math.round((completedRides / totalRides) * 100) : 0,
         },
         quality: { avgDriverRating: Math.round((avgRating._avg.rating || 0) * 10) / 10 },
+        alerts: { activeSOS, pendingDocs },
       },
     });
   } catch (err) { next(err); }

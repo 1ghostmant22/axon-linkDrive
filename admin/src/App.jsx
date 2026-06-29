@@ -1,36 +1,48 @@
 import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall, Tag } from 'lucide-react';
-import Dashboard from './pages/Dashboard';
-import Drivers   from './pages/Drivers';
-import Reviews   from './pages/Reviews';
-import Revenue   from './pages/Revenue';
-import Rides     from './pages/Rides';
-import Login     from './pages/Login';
-import UsersPage from './pages/Users';
-import Dispatch  from './pages/Dispatch';
-import Promos    from './pages/Promos';
+import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall, Tag, AlertTriangle, FileText, Settings, Megaphone } from 'lucide-react';
+import Dashboard     from './pages/Dashboard';
+import Drivers       from './pages/Drivers';
+import Reviews       from './pages/Reviews';
+import Revenue       from './pages/Revenue';
+import Rides         from './pages/Rides';
+import Login         from './pages/Login';
+import UsersPage     from './pages/Users';
+import Dispatch      from './pages/Dispatch';
+import Promos        from './pages/Promos';
+import SosAlerts     from './pages/SosAlerts';
+import Documents     from './pages/Documents';
+import SettingsPage  from './pages/Settings';
+import Announcements from './pages/Announcements';
 
 const NAV = [
-  { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-  { to: '/rides',     icon: MapPin,          label: 'Courses' },
-  { to: '/drivers',   icon: Car,             label: 'Chauffeurs' },
-  { to: '/reviews',   icon: Star,            label: 'Avis' },
-  { to: '/revenue',   icon: Receipt,         label: 'Revenus' },
-  { to: '/users',     icon: Users,           label: 'Utilisateurs' },
-  { to: '/dispatch',  icon: PhoneCall,       label: 'Dispatch' },
-  { to: '/promos',    icon: Tag,             label: 'Promos' },
+  { to: '/dashboard',     icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/rides',         icon: MapPin,          label: 'Courses' },
+  { to: '/drivers',       icon: Car,             label: 'Chauffeurs' },
+  { to: '/documents',     icon: FileText,        label: 'Documents' },
+  { to: '/reviews',       icon: Star,            label: 'Avis' },
+  { to: '/revenue',       icon: Receipt,         label: 'Revenus' },
+  { to: '/users',         icon: Users,           label: 'Utilisateurs' },
+  { to: '/dispatch',      icon: PhoneCall,       label: 'Dispatch' },
+  { to: '/promos',        icon: Tag,             label: 'Promos' },
+  { to: '/sos',           icon: AlertTriangle,   label: 'Alertes SOS' },
+  { to: '/announcements', icon: Megaphone,       label: 'Annonces' },
+  { to: '/settings',      icon: Settings,        label: 'Paramètres' },
 ];
 
 const PAGE_TITLES = {
-  '/dashboard': 'Tableau de bord',
-  '/rides':     'Courses',
-  '/drivers':   'Chauffeurs',
-  '/reviews':   'Avis & Évaluations',
-  '/revenue':   'Revenus & Finances',
-  '/users':     'Utilisateurs',
-  '/dispatch':  'Dispatch',
-  '/promos':    'Codes Promo',
+  '/dashboard':     'Tableau de bord',
+  '/rides':         'Courses',
+  '/drivers':       'Chauffeurs',
+  '/documents':     'Documents Chauffeurs',
+  '/reviews':       'Avis & Évaluations',
+  '/revenue':       'Revenus & Finances',
+  '/users':         'Utilisateurs',
+  '/dispatch':      'Dispatch',
+  '/promos':        'Codes Promo',
+  '/sos':           'Alertes SOS',
+  '/announcements': 'Annonces',
+  '/settings':      'Paramètres',
 };
 
 function Sidebar({ onLogout }) {
@@ -152,9 +164,13 @@ export default function App() {
           <Route path="/reviews"   element={<Reviews />} />
           <Route path="/revenue"   element={<Revenue />} />
           <Route path="/users"     element={<UsersPage />} />
-          <Route path="/dispatch"  element={<Dispatch />} />
-          <Route path="/promos"    element={<Promos />} />
-          <Route path="*"          element={<Navigate to="/dashboard" />} />
+          <Route path="/dispatch"      element={<Dispatch />} />
+          <Route path="/promos"        element={<Promos />} />
+          <Route path="/sos"           element={<SosAlerts />} />
+          <Route path="/documents"     element={<Documents />} />
+          <Route path="/settings"      element={<SettingsPage />} />
+          <Route path="/announcements" element={<Announcements />} />
+          <Route path="*"              element={<Navigate to="/dashboard" />} />
         </Routes>
       </Layout>
     </BrowserRouter>

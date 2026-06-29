@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Search, Users as UsersIcon, Car, User } from 'lucide-react';
+import { Search, Users as UsersIcon, Car, User, ToggleLeft, ToggleRight } from 'lucide-react';
 import api from '../services/api';
 import ErrorState from '../components/ErrorState';
+
+const toggleUser = async (id, fetchData) => {
+  await api.patch(`/admin/drivers/${id}/toggle`);
+  fetchData();
+};
 
 const ROLE_BADGE = {
   PASSENGER: { label: 'Passager',   bg: 'bg-info/10',    text: 'text-info',    border: 'border-info/20' },
@@ -88,16 +93,16 @@ export default function UsersPage() {
         <table className="w-full text-[13px]">
           <thead>
             <tr className="border-b border-line">
-              {['Utilisateur', 'Téléphone', 'Rôle', 'Note', 'Courses', 'Inscrit le'].map(h => (
+              {['Utilisateur', 'Téléphone', 'Rôle', 'Note', 'Courses', 'Inscrit le', 'Statut'].map(h => (
                 <th key={h} className="text-left px-4 py-3 text-fg-muted font-medium text-[12px] uppercase tracking-wider">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={6} className="text-center py-12"><div className="loader mx-auto" /></td></tr>
+              <tr><td colSpan={7} className="text-center py-12"><div className="loader mx-auto" /></td></tr>
             ) : users.length === 0 ? (
-              <tr><td colSpan={6} className="text-center py-12 text-fg-muted text-[13px]">Aucun utilisateur trouvé</td></tr>
+              <tr><td colSpan={7} className="text-center py-12 text-fg-muted text-[13px]">Aucun utilisateur trouvé</td></tr>
             ) : users.map(u => {
               const role = ROLE_BADGE[u.role || 'DRIVER'];
               return (
@@ -123,6 +128,15 @@ export default function UsersPage() {
                   <td className="px-4 py-3 text-fg">{u.totalTrips}</td>
                   <td className="px-4 py-3 text-fg-muted text-[12px]">
                     {new Date(u.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })}
+                  </td>
+                  <td className="px-4 py-3">
+                    <button
+                      onClick={() => toggleUser(u.id, fetchData)}
+                      className={`p-1.5 rounded-lg transition-colors ${u.isActive ? 'text-success hover:bg-success/10' : 'text-danger hover:bg-danger/10'}`}
+                      title={u.isActive ? 'Désactiver' : 'Réactiver'}
+                    >
+                      {u.isActive ? <ToggleRight size={20} /> : <ToggleLeft size={20} />}
+                    </button>
                   </td>
                 </tr>
               );

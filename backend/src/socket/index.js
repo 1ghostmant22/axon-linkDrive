@@ -32,6 +32,11 @@ const initSocket = (server) => {
       socket.join('drivers:available');
     });
 
+    socket.on('driver:offline', async () => {
+      await prisma.user.update({ where: { id: socket.userId }, data: { isActive: false } }).catch(() => {});
+      socket.leave('drivers:available');
+    });
+
     socket.on('driver:location', ({ lat, lng, rideId }) => {
       socket.driverLat = lat;
       socket.driverLng = lng;

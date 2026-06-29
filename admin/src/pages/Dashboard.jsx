@@ -90,10 +90,11 @@ export default function Dashboard() {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-4 gap-4 mb-6">
-        <KpiCard icon={Users}      label="Utilisateurs"        value={users.total}                             sub={`${users.drivers} chauffeurs · ${users.passengers} passagers`} color="#3b82f6" />
-        <KpiCard icon={CreditCard} label="Abonnements actifs"  value={subscriptions.active}                    sub={`${subscriptions.revenueThisMonth?.toLocaleString()} FCFA ce mois`} color="#22c55e" />
-        <KpiCard icon={Car}        label="Courses ce mois"     value={rides.thisMonth}                         sub={`${rides.completionRate}% complétées`} color="#E8593C" />
+      <div className="grid grid-cols-5 gap-4 mb-6">
+        <KpiCard icon={Users}      label="Utilisateurs"         value={users.total}                             sub={`${users.drivers} chauffeurs · ${users.passengers} passagers`} color="#3b82f6" />
+        <KpiCard icon={CreditCard} label="Abonnements actifs"   value={subscriptions.active}                    sub={`${subscriptions.revenueThisMonth?.toLocaleString()} FCFA ce mois`} color="#22c55e" />
+        <KpiCard icon={Car}        label="Courses ce mois"      value={rides.thisMonth}                         sub={`${rides.completionRate}% complétées`} color="#E8593C" />
+        <KpiCard icon={TrendingUp} label="Projection mensuelle" value={`${(subscriptions.estimatedMonthlyRecurring || 0).toLocaleString()} F`} sub="Revenus récurrents estimés" color="#8b5cf6" />
         <KpiCard icon={Star}       label="Note moy. chauffeurs" value={`${quality.avgDriverRating}/5`}         sub="Toutes évaluations" color="#f59e0b" />
       </div>
 

@@ -79,9 +79,12 @@ export default function ProfileScreen({ navigation }) {
           {isDriver && <Row emoji="💰" label="Mon wallet"         onPress={() => navigation.navigate('Wallet')} value="Solde & retraits" />}
           {isDriver && <Row emoji="🚗" label="Mon véhicule"      onPress={() => navigation.navigate('EditProfile')} value="Modifier" />}
           {isDriver && <Row emoji="💳" label="Abonnement"        onPress={() => navigation.navigate('Subscription')} />}
+          {isDriver && <Row emoji="📄" label="Mes documents"     onPress={() => navigation.navigate('Documents')} value="Permis, assurance..." />}
         </View>
 
         <View style={{ backgroundColor:'#2D2D4E', borderRadius:18, paddingHorizontal:16, marginBottom:16 }}>
+          <Row emoji="🛡️" label="Contacts d'urgence" value="SOS & sécurité" onPress={() => navigation.navigate('EmergencyContacts')} />
+          {!isDriver && <Row emoji="⏰" label="Courses programmées" value="Planifier à l'avance" onPress={() => navigation.navigate('ScheduledRides')} />}
           <Row emoji="🎁" label="Parrainage" value="Invitez et gagnez 500 F" onPress={() => navigation.navigate('Referral')} />
           <Row emoji="🤖" label="Assistant Axon Link" value="Posez vos questions" onPress={() => navigation.navigate('Chatbot')} />
           <Row emoji="📞" label="Support"          onPress={() => Alert.alert('Support', 'Contactez-nous: support@axonlink.ne')} />

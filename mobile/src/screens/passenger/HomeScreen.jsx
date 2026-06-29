@@ -7,6 +7,7 @@ import { useNegotiationStore } from '../../store/negotiation.store';
 import { useAuthStore } from '../../store/auth.store';
 import { searchAddress, reverseGeocode } from '../../services/geocoding.service';
 import { getRoute } from '../../services/route.service';
+import apiClient from '../../api/client';
 
 const NIAMEY = { latitude: 13.5137, longitude: 2.1098, latitudeDelta: 0.06, longitudeDelta: 0.06 };
 
@@ -26,6 +27,9 @@ export default function PassengerHomeScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(true);
   const [suggestedPrice, setSuggestedPrice] = useState(null);
+  const [promoCode, setPromoCode] = useState('');
+  const [promoResult, setPromoResult] = useState(null);
+  const [promoError, setPromoError] = useState('');
   const searchTimeout = useRef(null);
 
   // Tarifs Niamey : ~300 FCFA/km base, 200 FCFA minimum
@@ -104,6 +108,18 @@ export default function PassengerHomeScreen({ navigation }) {
       });
   }, [pickupCoord, dropoffCoord]);
 
+  const validatePromoCode = async () => {
+    if (!promoCode.trim()) return;
+    setPromoError('');
+    try {
+      const res = await apiClient.post('/promo/validate', { code: promoCode.trim(), budget: parseInt(budget) || 0 });
+      if (res.success) setPromoResult(res.data);
+    } catch (err) {
+      setPromoError(err.message || 'Code invalide');
+      setPromoResult(null);
+    }
+  };
+
   const handleCreate = async () => {
     if (!budget || !pickupText || !dropoffText) return Alert.alert('Champs manquants', 'Remplissez tous les champs');
     if (!pickupCoord || !dropoffCoord) return Alert.alert('Adresses invalides', 'Sélectionnez des adresses dans la liste de suggestions');
@@ -118,6 +134,11 @@ export default function PassengerHomeScreen({ navigation }) {
         dropoffLng: dropoffCoord.lng,
         passengerBudget: parseInt(budget),
       });
+      // Appliquer le promo si validé
+      if (res.success && promoResult) {
+        try { await apiClient.post('/promo/apply', { promoId: promoResult.promoId, rideId: res.data.id, discount: promoResult.discount }); }
+        catch {}
+      }
       if (res.success) navigation.navigate('Negotiation');
     } catch (err) { Alert.alert('Erreur', err.message); }
     finally { setLoading(false); }
@@ -211,6 +232,35 @@ export default function PassengerHomeScreen({ navigation }) {
             <Text style={{ color: '#3B8BD4', fontSize: 13, fontWeight: '600' }}>⏱ ~{routeInfo.durationMin} min</Text>
           </View>
         )}
+
+        {/* Code promo */}
+        <View style={{ backgroundColor: '#2D2D4E', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 10 }}>
+          <Text style={{ color: '#8A8A9A', fontSize: 11, marginBottom: 4 }}>🏷️ Code promo (optionnel)</Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <TextInput
+              style={{ flex: 1, color: 'white', fontSize: 14, fontWeight: '600', letterSpacing: 1 }}
+              placeholder="Ex: NIAMEY20"
+              placeholderTextColor="#8A8A9A"
+              value={promoCode}
+              onChangeText={(t) => { setPromoCode(t); setPromoResult(null); setPromoError(''); }}
+              autoCapitalize="characters"
+            />
+            {promoCode.trim().length > 0 && !promoResult && (
+              <TouchableOpacity onPress={validatePromoCode}
+                style={{ backgroundColor: '#E8593C', borderRadius: 10, paddingHorizontal: 14, justifyContent: 'center' }}>
+                <Text style={{ color: 'white', fontSize: 12, fontWeight: 'bold' }}>OK</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+          {promoResult && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
+              <Text style={{ color: '#22C55E', fontSize: 12, fontWeight: '600' }}>
+                ✅ {promoResult.description} (-{promoResult.discount?.toLocaleString()} F)
+              </Text>
+            </View>
+          )}
+          {promoError ? <Text style={{ color: '#E74C3C', fontSize: 11, marginTop: 4 }}>{promoError}</Text> : null}
+        </View>
 
         {/* Budget */}
         <View style={{ backgroundColor: '#2D2D4E', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 20 }}>

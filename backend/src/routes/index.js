@@ -16,4 +16,8 @@ router.use('/chatbot',       require('./chatbot.routes'));
 router.use('/referral',      require('./referral.routes'));
 router.use('/favorites',     require('./favorites.routes'));
 router.use('/promo',         require('./promo.routes'));
+router.use('/sos',           require('./sos.routes'));
+router.use('/scheduled',     require('./scheduled.routes'));
+router.use('/documents',     require('./documents.routes'));
+router.use('/settings',      require('./settings.routes'));
 module.exports = router;
