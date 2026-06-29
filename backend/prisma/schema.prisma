@@ -7,13 +7,55 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum UserRole { PASSENGER DRIVER ADMIN }
-enum RideStatus { PENDING NEGOTIATING ACCEPTED STARTED COMPLETED CANCELLED }
-enum OfferStatus { PENDING COUNTER_OFFERED ACCEPTED REJECTED EXPIRED }
-enum VehicleType { MOTO TRICYCLE SEDAN SUV MINIVAN }
-enum SubscriptionPlan { WEEKLY MONTHLY }
-enum SubscriptionStatus { ACTIVE EXPIRED CANCELLED PENDING_PAYMENT }
-enum PaymentStatus { PENDING SUCCESS FAILED REFUNDED }
+enum UserRole {
+  PASSENGER
+  DRIVER
+  ADMIN
+}
+
+enum RideStatus {
+  PENDING
+  NEGOTIATING
+  ACCEPTED
+  STARTED
+  COMPLETED
+  CANCELLED
+}
+
+enum OfferStatus {
+  PENDING
+  COUNTER_OFFERED
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+enum VehicleType {
+  MOTO
+  TRICYCLE
+  SEDAN
+  SUV
+  MINIVAN
+}
+
+enum SubscriptionPlan {
+  WEEKLY
+  MONTHLY
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+  PENDING_PAYMENT
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
 
 model User {
   id          String   @id @default(uuid())
