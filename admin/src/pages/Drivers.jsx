@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Search, ToggleLeft, ToggleRight, Car } from 'lucide-react';
+import { Search, ToggleLeft, ToggleRight, Car, CheckCircle, XCircle } from 'lucide-react';
 import api from '../services/api';
 
 const STATUS_BADGE = {
@@ -28,6 +28,12 @@ export default function Drivers() {
 
   const toggleDriver = async (id) => {
     await api.patch(`/admin/drivers/${id}/toggle`);
+    fetchDrivers();
+  };
+
+  const approveDriver = async (id, approved) => {
+    const reason = approved ? null : prompt('Raison du refus (optionnel):');
+    await api.patch(`/admin/drivers/${id}/approve`, { approved, reason });
     fetchDrivers();
   };
 
@@ -72,16 +78,16 @@ export default function Drivers() {
         <table className="w-full text-[13px]">
           <thead>
             <tr className="border-b border-line">
-              {['Chauffeur', 'Téléphone', 'Véhicule', 'Note', 'Courses', 'Abonnement', 'Action'].map(h => (
+              {['Chauffeur', 'Téléphone', 'Véhicule', 'Note', 'Courses', 'Abonnement', 'Approbation', 'Action'].map(h => (
                 <th key={h} className="text-left px-4 py-3 text-fg-muted font-medium text-[12px] uppercase tracking-wider">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={7} className="text-center py-12 text-fg-muted"><div className="loader mx-auto" /></td></tr>
+              <tr><td colSpan={8} className="text-center py-12 text-fg-muted"><div className="loader mx-auto" /></td></tr>
             ) : drivers.length === 0 ? (
-              <tr><td colSpan={7} className="text-center py-12 text-fg-muted text-[13px]">Aucun chauffeur trouvé</td></tr>
+              <tr><td colSpan={8} className="text-center py-12 text-fg-muted text-[13px]">Aucun chauffeur trouvé</td></tr>
             ) : drivers.map(d => {
               const sub = d.currentSubscription;
               const badge = sub ? STATUS_BADGE[sub.status] : null;
@@ -109,6 +115,24 @@ export default function Drivers() {
                       </span>
                     ) : (
                       <span className="text-[11px] text-fg-muted">Aucun</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    {d.isApproved ? (
+                      <span className="inline-flex items-center gap-1 text-[11px] text-success font-semibold">
+                        <CheckCircle size={12} /> Approuvé
+                      </span>
+                    ) : (
+                      <div className="flex gap-1.5">
+                        <button onClick={() => approveDriver(d.id, true)}
+                          className="text-[11px] bg-success/10 text-success border border-success/20 rounded-lg px-2.5 py-1 hover:bg-success/20 transition-colors">
+                          ✓ Approuver
+                        </button>
+                        <button onClick={() => approveDriver(d.id, false)}
+                          className="text-[11px] bg-danger/10 text-danger border border-danger/20 rounded-lg px-2.5 py-1 hover:bg-danger/20 transition-colors">
+                          ✗
+                        </button>
+                      </div>
                     )}
                   </td>
                   <td className="px-4 py-3">

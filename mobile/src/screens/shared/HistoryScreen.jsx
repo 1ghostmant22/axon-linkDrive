@@ -13,7 +13,7 @@ const STATUS_CONFIG = {
   STARTED:    { label: 'En cours',   color: '#27AE60', bg: '#27AE6018' },
 };
 
-const RideCard = ({ ride, isDriver, onPress }) => {
+const RideCard = ({ ride, isDriver, onPress, onRepeat }) => {
   const cfg = STATUS_CONFIG[ride.status] || STATUS_CONFIG.PENDING;
   const date = new Date(ride.createdAt).toLocaleDateString('fr-FR', { day:'numeric', month:'short', year:'numeric' });
 
@@ -55,6 +55,15 @@ const RideCard = ({ ride, isDriver, onPress }) => {
           <Text style={{ color:'#F5A623', fontSize:12 }}>{'⭐'.repeat(ride.review.score)}</Text>
           {ride.review.comment && <Text style={{ color:'#8A8A9A', fontSize:11, flex:1 }} numberOfLines={1}>"{ride.review.comment}"</Text>}
         </View>
+      )}
+      {/* Répéter ce trajet (passager, course terminée) */}
+      {!isDriver && ride.status === 'COMPLETED' && onRepeat && (
+        <TouchableOpacity
+          onPress={(e) => { e.stopPropagation?.(); onRepeat(ride); }}
+          style={{ marginTop:10, paddingTop:10, borderTopWidth:1, borderTopColor:'#1A1A2E40', alignItems:'center' }}
+        >
+          <Text style={{ color:'#E8593C', fontSize:12, fontWeight:'600' }}>🔄 Répéter ce trajet</Text>
+        </TouchableOpacity>
       )}
     </TouchableOpacity>
   );
@@ -132,6 +141,17 @@ export default function HistoryScreen({ navigation }) {
                 }
               }
             }}
+            onRepeat={!isDriver ? (ride) => {
+              navigation.navigate('PassengerHome', {
+                prefill: {
+                  pickupText: ride.pickupAddress,
+                  dropoffText: ride.dropoffAddress,
+                  pickupCoord: { lat: ride.pickupLat, lng: ride.pickupLng },
+                  dropoffCoord: { lat: ride.dropoffLat, lng: ride.dropoffLng },
+                  budget: String(ride.passengerBudget),
+                },
+              });
+            } : undefined}
           />
         )}
         ListEmptyComponent={

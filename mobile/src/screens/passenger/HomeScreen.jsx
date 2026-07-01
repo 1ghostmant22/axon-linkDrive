@@ -11,16 +11,17 @@ import apiClient from '../../api/client';
 
 const NIAMEY = { latitude: 13.5137, longitude: 2.1098, latitudeDelta: 0.06, longitudeDelta: 0.06 };
 
-export default function PassengerHomeScreen({ navigation }) {
+export default function PassengerHomeScreen({ navigation, route }) {
   const { user } = useAuthStore();
   const { createRide } = useNegotiationStore();
   const mapRef = useRef(null);
+  const prefill = route?.params?.prefill;
 
-  const [budget, setBudget] = useState('');
-  const [pickupText, setPickupText] = useState('');
-  const [dropoffText, setDropoffText] = useState('');
-  const [pickupCoord, setPickupCoord] = useState(null);
-  const [dropoffCoord, setDropoffCoord] = useState(null);
+  const [budget, setBudget] = useState(prefill?.budget || '');
+  const [pickupText, setPickupText] = useState(prefill?.pickupText || '');
+  const [dropoffText, setDropoffText] = useState(prefill?.dropoffText || '');
+  const [pickupCoord, setPickupCoord] = useState(prefill?.pickupCoord || null);
+  const [dropoffCoord, setDropoffCoord] = useState(prefill?.dropoffCoord || null);
   const [suggestions, setSuggestions] = useState([]);
   const [activeField, setActiveField] = useState(null); // 'pickup' | 'dropoff'
   const [routeInfo, setRouteInfo] = useState(null);
@@ -30,6 +31,8 @@ export default function PassengerHomeScreen({ navigation }) {
   const [promoCode, setPromoCode] = useState('');
   const [promoResult, setPromoResult] = useState(null);
   const [promoError, setPromoError] = useState('');
+  const [savedAddresses, setSavedAddresses] = useState([]);
+  const [vehicleType, setVehicleType] = useState(null);
   const searchTimeout = useRef(null);
 
   // Tarifs Niamey : ~300 FCFA/km base, 200 FCFA minimum
@@ -39,6 +42,11 @@ export default function PassengerHomeScreen({ navigation }) {
     const price = Math.max(base, Math.round((base + distanceKm * perKm) / 50) * 50);
     return { min: price, max: Math.round(price * 1.5 / 50) * 50 };
   };
+
+  // Charger adresses sauvegardées
+  useEffect(() => {
+    apiClient.get('/addresses').then(res => { if (res.success) setSavedAddresses(res.data); }).catch(() => {});
+  }, []);
 
   // GPS réel au démarrage
   useEffect(() => {
@@ -133,6 +141,7 @@ export default function PassengerHomeScreen({ navigation }) {
         dropoffLat: dropoffCoord.lat,
         dropoffLng: dropoffCoord.lng,
         passengerBudget: parseInt(budget),
+        vehicleTypeNeeded: vehicleType || undefined,
       });
       // Appliquer le promo si validé
       if (res.success && promoResult) {
@@ -175,7 +184,31 @@ export default function PassengerHomeScreen({ navigation }) {
         <Text style={{ color: 'white', fontSize: 20, fontWeight: 'bold', marginBottom: 2 }}>
           Bonjour, {user?.name || 'Passager'}
         </Text>
-        <Text style={{ color: '#8A8A9A', fontSize: 13, marginBottom: 16 }}>Où allez-vous ?</Text>
+        <Text style={{ color: '#8A8A9A', fontSize: 13, marginBottom: 10 }}>Où allez-vous ?</Text>
+
+        {/* Raccourcis adresses sauvegardées */}
+        {savedAddresses.length > 0 && (
+          <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+            {savedAddresses.slice(0, 3).map(addr => (
+              <TouchableOpacity
+                key={addr.id}
+                onPress={() => {
+                  setDropoffText(addr.address);
+                  setDropoffCoord({ lat: addr.lat, lng: addr.lng });
+                  setSuggestions([]);
+                }}
+                style={{ flex: 1, backgroundColor: '#2D2D4E', borderRadius: 12, padding: 10, alignItems: 'center', borderWidth: 1, borderColor: '#3D3D5E' }}
+              >
+                <Text style={{ fontSize: 18, marginBottom: 2 }}>
+                  {addr.label === 'HOME' ? '🏠' : addr.label === 'WORK' ? '💼' : '📍'}
+                </Text>
+                <Text style={{ color: '#8A8A9A', fontSize: 10, fontWeight: '600' }} numberOfLines={1}>
+                  {addr.label === 'HOME' ? 'Maison' : addr.label === 'WORK' ? 'Bureau' : addr.name}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
 
         {/* Pickup */}
         <View style={{ backgroundColor: '#2D2D4E', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 10 }}>
@@ -232,6 +265,33 @@ export default function PassengerHomeScreen({ navigation }) {
             <Text style={{ color: '#3B8BD4', fontSize: 13, fontWeight: '600' }}>⏱ ~{routeInfo.durationMin} min</Text>
           </View>
         )}
+
+        {/* Type de véhicule */}
+        <View style={{ marginBottom: 10 }}>
+          <Text style={{ color: '#8A8A9A', fontSize: 11, marginBottom: 8 }}>🚗 Type de véhicule (optionnel)</Text>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {[
+              { key: null,       label: 'Tous',     emoji: '🔀' },
+              { key: 'MOTO',     label: 'Moto',     emoji: '🏍️' },
+              { key: 'TRICYCLE', label: 'Tricycle',  emoji: '🛺' },
+              { key: 'SEDAN',    label: 'Berline',   emoji: '🚗' },
+              { key: 'SUV',      label: 'SUV',       emoji: '🚙' },
+            ].map(v => (
+              <TouchableOpacity
+                key={String(v.key)}
+                onPress={() => setVehicleType(v.key)}
+                style={{
+                  flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 12,
+                  backgroundColor: vehicleType === v.key ? '#E8593C20' : '#2D2D4E',
+                  borderWidth: 1.5, borderColor: vehicleType === v.key ? '#E8593C' : 'transparent',
+                }}
+              >
+                <Text style={{ fontSize: 14 }}>{v.emoji}</Text>
+                <Text style={{ color: vehicleType === v.key ? '#E8593C' : '#8A8A9A', fontSize: 9, marginTop: 2, fontWeight: '600' }}>{v.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
 
         {/* Code promo */}
         <View style={{ backgroundColor: '#2D2D4E', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 10 }}>

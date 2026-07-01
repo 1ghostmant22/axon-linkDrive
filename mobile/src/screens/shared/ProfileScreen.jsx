@@ -86,8 +86,9 @@ export default function ProfileScreen({ navigation }) {
 
         <View style={{ backgroundColor:'#2D2D4E', borderRadius:18, paddingHorizontal:16, marginBottom:16 }}>
           <Row emoji="🛡️" label="Contacts d'urgence" value="SOS & sécurité" onPress={() => navigation.navigate('EmergencyContacts')} />
-          {!isDriver && <Row emoji="⏰" label="Courses programmées" value="Planifier à l'avance" onPress={() => navigation.navigate('ScheduledRides')} />}
-          {!isDriver && <Row emoji="🏠" label="Adresses sauvegardées" value="Domicile, bureau..." onPress={() => navigation.navigate('SavedAddresses')} />}
+          {!isDriver && <Row emoji="💰" label="Mon portefeuille"       value="Solde & recharge"    onPress={() => navigation.navigate('PassengerWallet')} />}
+          {!isDriver && <Row emoji="⏰" label="Courses programmées"    value="Planifier à l'avance" onPress={() => navigation.navigate('ScheduledRides')} />}
+          {!isDriver && <Row emoji="🏠" label="Adresses sauvegardées" value="Domicile, bureau..."  onPress={() => navigation.navigate('SavedAddresses')} />}
           <Row emoji="🎁" label="Parrainage" value="Invitez et gagnez 500 F" onPress={() => navigation.navigate('Referral')} />
           <Row emoji="🤖" label="Assistant Axon Link" value="Posez vos questions" onPress={() => navigation.navigate('Chatbot')} />
           <Row emoji="📞" label="Support"          onPress={() => Alert.alert('Support', 'Contactez-nous: support@axonlink.ne')} />

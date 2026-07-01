@@ -200,4 +200,58 @@ const getEarnings = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-module.exports = { getWallet, requestWithdrawal, withdrawalCallback, getEarnings };
+/**
+ * POST /wallet/topup - Recharger le wallet passager via MyNita
+ */
+const topupWallet = async (req, res, next) => {
+  try {
+    const { amount, phone } = req.body;
+    if (!amount || !phone) return res.status(400).json({ success: false, message: 'Montant et téléphone requis' });
+    if (amount < 500)  return res.status(400).json({ success: false, message: 'Minimum 500 FCFA' });
+    if (amount > 100000) return res.status(400).json({ success: false, message: 'Maximum 100 000 FCFA par recharge' });
+
+    const orderId = `TU-${req.user.id.slice(0, 8)}-${Date.now()}`;
+
+    const wallet = await prisma.wallet.upsert({
+      where: { userId: req.user.id },
+      update: {},
+      create: { userId: req.user.id },
+    });
+
+    await prisma.walletTransaction.create({
+      data: {
+        walletId: wallet.id,
+        amount,
+        type: 'TOPUP_PENDING',
+        label: `Recharge ${amount.toLocaleString()} FCFA depuis ${phone} · Réf: ${orderId}`,
+      },
+    });
+
+    // En dev : créditer directement
+    if (process.env.NODE_ENV === 'development') {
+      await prisma.wallet.update({
+        where: { userId: req.user.id },
+        data: { balance: { increment: amount } },
+      });
+      await prisma.walletTransaction.updateMany({
+        where: { walletId: wallet.id, type: 'TOPUP_PENDING', label: { contains: orderId } },
+        data: { type: 'TOPUP' },
+      });
+      return res.json({ success: true, message: `${amount.toLocaleString()} FCFA crédités (mode dev)`, data: { amount, orderId } });
+    }
+
+    res.json({ success: true, message: 'Recharge initiée, vous recevrez une confirmation SMS', data: { orderId, amount } });
+  } catch (err) { next(err); }
+};
+
+/**
+ * GET /wallet/balance - Solde du wallet (passager ou chauffeur)
+ */
+const getBalance = async (req, res, next) => {
+  try {
+    const wallet = await prisma.wallet.findUnique({ where: { userId: req.user.id } });
+    res.json({ success: true, data: { balance: wallet?.balance || 0 } });
+  } catch (err) { next(err); }
+};
+
+module.exports = { getWallet, requestWithdrawal, withdrawalCallback, getEarnings, topupWallet, getBalance };

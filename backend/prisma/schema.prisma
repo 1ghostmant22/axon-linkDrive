@@ -66,6 +66,7 @@ model User {
   role        UserRole @default(PASSENGER)
   isVerified  Boolean  @default(false)
   isActive    Boolean  @default(true)
+  isApproved  Boolean  @default(true)
   rating      Float    @default(5.0)
   totalTrips  Int      @default(0)
   createdAt   DateTime @default(now())

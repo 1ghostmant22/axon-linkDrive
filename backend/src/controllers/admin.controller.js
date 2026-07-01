@@ -472,4 +472,61 @@ const getRecentActivity = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-module.exports = { getDashboard, getDrivers, getRides, toggleDriver, hideReview, getRevenue, getReviews, getRevenueDetails, exportRidesCSV, exportRevenueCSV, getRecentActivity };
+/**
+ * PATCH /admin/drivers/:id/approve - Approuver/refuser un chauffeur
+ */
+const approveDriver = async (req, res, next) => {
+  try {
+    const { approved, reason } = req.body;
+    const driver = await prisma.user.findUnique({ where: { id: req.params.id } });
+    if (!driver || driver.role !== 'DRIVER')
+      return res.status(404).json({ success: false, message: 'Chauffeur non trouvé' });
+
+    const updated = await prisma.user.update({
+      where: { id: req.params.id },
+      data: { isApproved: approved },
+    });
+
+    const { sendPush } = require('../services/push.service');
+    if (approved) {
+      sendPush(driver.id, '✅ Compte approuvé !', 'Félicitations ! Vous pouvez maintenant accepter des courses.', { type: 'ACCOUNT_APPROVED' });
+    } else {
+      sendPush(driver.id, '❌ Compte suspendu', reason || 'Votre compte a été suspendu. Contactez le support.', { type: 'ACCOUNT_REJECTED' });
+    }
+
+    res.json({ success: true, data: { isApproved: updated.isApproved }, message: `Chauffeur ${approved ? 'approuvé' : 'refusé'}` });
+  } catch (err) { next(err); }
+};
+
+/**
+ * GET /admin/map - Données temps réel pour la carte admin
+ */
+const getMapData = async (req, res, next) => {
+  try {
+    const [activeRides, activeDrivers, pendingRides] = await Promise.all([
+      prisma.ride.findMany({
+        where: { status: { in: ['ACCEPTED', 'STARTED'] } },
+        select: {
+          id: true, status: true, pickupLat: true, pickupLng: true,
+          dropoffLat: true, dropoffLng: true,
+          pickupAddress: true, dropoffAddress: true, finalPrice: true,
+          passenger: { select: { name: true } },
+          driver:    { select: { name: true, vehicle: true } },
+          startedAt: true,
+        },
+      }),
+      prisma.user.findMany({
+        where: { role: 'DRIVER', isActive: true },
+        select: { id: true, name: true, rating: true, vehicle: true, totalTrips: true },
+      }),
+      prisma.ride.count({ where: { status: 'PENDING' } }),
+    ]);
+
+    res.json({
+      success: true,
+      data: { activeRides, activeDrivers, pendingRides, timestamp: new Date() },
+    });
+  } catch (err) { next(err); }
+};
+
+module.exports = { getDashboard, getDrivers, getRides, toggleDriver, approveDriver, hideReview, getRevenue, getReviews, getRevenueDetails, exportRidesCSV, exportRevenueCSV, getRecentActivity, getMapData };

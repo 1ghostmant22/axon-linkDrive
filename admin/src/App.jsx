@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall, Tag, AlertTriangle, FileText, Settings, Megaphone, MessageSquareWarning, Trophy } from 'lucide-react';
+import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall, Tag, AlertTriangle, FileText, Settings, Megaphone, MessageSquareWarning, Trophy, Map } from 'lucide-react';
 import Dashboard     from './pages/Dashboard';
 import Drivers       from './pages/Drivers';
 import Reviews       from './pages/Reviews';
@@ -16,9 +16,11 @@ import SettingsPage  from './pages/Settings';
 import Announcements from './pages/Announcements';
 import Disputes      from './pages/Disputes';
 import Bonus         from './pages/Bonus';
+import MapViewPage   from './pages/MapView';
 
 const NAV = [
   { to: '/dashboard',     icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/map',           icon: Map,             label: 'Carte live' },
   { to: '/rides',         icon: MapPin,          label: 'Courses' },
   { to: '/drivers',       icon: Car,             label: 'Chauffeurs' },
   { to: '/documents',     icon: FileText,        label: 'Documents' },
@@ -36,6 +38,7 @@ const NAV = [
 
 const PAGE_TITLES = {
   '/dashboard':     'Tableau de bord',
+  '/map':           'Carte temps réel',
   '/rides':         'Courses',
   '/drivers':       'Chauffeurs',
   '/documents':     'Documents Chauffeurs',
@@ -178,6 +181,7 @@ export default function App() {
           <Route path="/announcements" element={<Announcements />} />
           <Route path="/disputes"      element={<Disputes />} />
           <Route path="/bonus"         element={<Bonus />} />
+          <Route path="/map"           element={<MapViewPage />} />
           <Route path="*"              element={<Navigate to="/dashboard" />} />
         </Routes>
       </Layout>
