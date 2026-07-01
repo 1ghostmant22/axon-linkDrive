@@ -98,20 +98,65 @@ function findBestMatch(input) {
   return bestScore > 0 ? bestMatch : FALLBACK;
 }
 
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
+
+const PERSONAL_PATTERNS = [
+  { test: (m) => /mon solde|solde|wallet|argent|balance/i.test(m), handler: 'balance' },
+  { test: (m) => /ma derni[eè]re course|derni[eè]re course|historique|mes courses/i.test(m), handler: 'lastRide' },
+  { test: (m) => /ma note|mon rating|mon [eé]valuation|mes avis/i.test(m), handler: 'rating' },
+  { test: (m) => /nombre de courses|combien de courses|total courses/i.test(m), handler: 'tripCount' },
+];
+
+async function handlePersonal(handler, userId) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, include: { wallet: true } });
+  switch (handler) {
+    case 'balance': {
+      const bal = user?.wallet?.balance ?? 0;
+      return { answer: `💰 Votre solde actuel est de **${bal.toLocaleString()} FCFA**.\n\n${user.role === 'DRIVER' ? 'Consultez votre wallet pour retirer vos gains.' : 'Rechargez votre wallet depuis Profil → Mon portefeuille.'}`, suggestions: ['Retrait', 'Recharger', 'Mes courses'] };
+    }
+    case 'lastRide': {
+      const ride = await prisma.ride.findFirst({
+        where: user.role === 'DRIVER' ? { driverId: userId } : { passengerId: userId },
+        orderBy: { createdAt: 'desc' },
+        select: { status: true, pickupAddress: true, dropoffAddress: true, finalPrice: true, createdAt: true },
+      });
+      if (!ride) return { answer: '🗂️ Vous n\'avez pas encore effectué de course.', suggestions: ['Comment ça marche ?', 'Devenir chauffeur'] };
+      const date = new Date(ride.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+      const statuses = { COMPLETED: 'Terminée ✅', CANCELLED: 'Annulée ❌', PENDING: 'En attente ⏳' };
+      return {
+        answer: `🗂️ Votre dernière course (${date}) :\n\n📍 ${ride.pickupAddress?.split(',')[0]}\n🎯 ${ride.dropoffAddress?.split(',')[0]}\n${ride.finalPrice ? `💰 ${ride.finalPrice.toLocaleString()} FCFA` : ''}\n🔖 ${statuses[ride.status] || ride.status}`,
+        suggestions: ['Mes performances', 'Wallet', 'Support'],
+      };
+    }
+    case 'rating': {
+      return { answer: `⭐ Votre note actuelle est de **${user?.rating?.toFixed(1) || '—'}/5**.\n\nLa note est calculée sur la moyenne de vos ${user?.totalTrips || 0} course(s). Plus vous effectuez de courses avec un bon service, plus votre note s'améliore !`, suggestions: ['Mes courses', 'Comment ça marche ?'] };
+    }
+    case 'tripCount': {
+      return { answer: `🚗 Vous avez effectué **${user?.totalTrips || 0} course(s)** au total sur Axon Link Drive.`, suggestions: ['Ma note', 'Wallet', 'Classement'] };
+    }
+  }
+}
+
 const askChatbot = async (req, res, next) => {
   try {
     const { message } = req.body;
     if (!message?.trim()) return res.status(400).json({ success: false, message: 'Message requis' });
 
-    const match = findBestMatch(message.trim());
+    const text = message.trim();
 
-    res.json({
-      success: true,
-      data: {
-        answer: match.answer,
-        suggestions: match.suggestions || [],
-      },
-    });
+    // Check personal queries first (if user is authenticated)
+    if (req.user?.id) {
+      for (const p of PERSONAL_PATTERNS) {
+        if (p.test(text)) {
+          const result = await handlePersonal(p.handler, req.user.id);
+          return res.json({ success: true, data: result });
+        }
+      }
+    }
+
+    const match = findBestMatch(text);
+    res.json({ success: true, data: { answer: match.answer, suggestions: match.suggestions || [] } });
   } catch (err) { next(err); }
 };
 

@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const { authenticate, requireRole } = require('../middlewares/auth');
 const { apiLimiter } = require('../middlewares/rateLimiter');
-const { getDashboard, getDrivers, getRides, toggleDriver, approveDriver, hideReview, getRevenue, getReviews, getRevenueDetails, exportRidesCSV, exportRevenueCSV, getRecentActivity, getMapData } = require('../controllers/admin.controller');
+const { getDashboard, getDrivers, getRides, toggleDriver, approveDriver, hideReview, getRevenue, getReviews, getRevenueDetails, exportRidesCSV, exportRevenueCSV, getRecentActivity, getMapData, getSubscriptions } = require('../controllers/admin.controller');
 const { getAlerts, resolveAlert } = require('../controllers/sos.controller');
 const { getAllDocuments, reviewDocument } = require('../controllers/documents.controller');
 const { getSettings, updateSettings } = require('../controllers/settings.controller');
@@ -34,6 +34,9 @@ router.patch('/documents/:id/review',   reviewDocument);
 // Paramètres
 router.get('/settings',             getSettings);
 router.patch('/settings',           updateSettings);
+
+// Abonnements
+router.get('/subscriptions',        getSubscriptions);
 
 // Annonces
 router.get('/announcements',        getAnnouncements);

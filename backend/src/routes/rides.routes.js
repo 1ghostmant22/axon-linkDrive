@@ -1,8 +1,9 @@
 const router = require('express').Router();
 const { authenticate } = require('../middlewares/auth');
-const { createRide, getRide, cancelRide, startRide, completeRide, getNearbyRides, getMyRides, getMyDriverRides } = require('../controllers/rides.controller');
+const { createRide, getRide, cancelRide, startRide, completeRide, getNearbyRides, getMyRides, getMyDriverRides, estimateRide } = require('../controllers/rides.controller');
 
 router.post('/',                  authenticate, createRide);
+router.get('/estimate',           authenticate, estimateRide);
 router.get('/nearby',             authenticate, getNearbyRides);
 router.get('/my-rides',           authenticate, getMyRides);
 router.get('/my-driver-rides',    authenticate, getMyDriverRides);

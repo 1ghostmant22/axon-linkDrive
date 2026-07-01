@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall, Tag, AlertTriangle, FileText, Settings, Megaphone, MessageSquareWarning, Trophy, Map, Gauge } from 'lucide-react';
+import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall, Tag, AlertTriangle, FileText, Settings, Megaphone, MessageSquareWarning, Trophy, Map, Gauge, CreditCard } from 'lucide-react';
 import Dashboard     from './pages/Dashboard';
 import Drivers       from './pages/Drivers';
 import Reviews       from './pages/Reviews';
@@ -16,8 +16,9 @@ import SettingsPage  from './pages/Settings';
 import Announcements from './pages/Announcements';
 import Disputes      from './pages/Disputes';
 import Bonus         from './pages/Bonus';
-import MapViewPage   from './pages/MapView';
-import Pricing       from './pages/Pricing';
+import MapViewPage    from './pages/MapView';
+import Pricing        from './pages/Pricing';
+import Subscriptions  from './pages/Subscriptions';
 
 const NAV = [
   { to: '/dashboard',     icon: LayoutDashboard, label: 'Dashboard' },
@@ -27,6 +28,7 @@ const NAV = [
   { to: '/documents',     icon: FileText,        label: 'Documents' },
   { to: '/reviews',       icon: Star,            label: 'Avis' },
   { to: '/revenue',       icon: Receipt,         label: 'Revenus' },
+  { to: '/subscriptions', icon: CreditCard,      label: 'Abonnements' },
   { to: '/users',         icon: Users,           label: 'Utilisateurs' },
   { to: '/dispatch',      icon: PhoneCall,       label: 'Dispatch' },
   { to: '/promos',        icon: Tag,             label: 'Promos' },
@@ -46,6 +48,7 @@ const PAGE_TITLES = {
   '/documents':     'Documents Chauffeurs',
   '/reviews':       'Avis & Évaluations',
   '/revenue':       'Revenus & Finances',
+  '/subscriptions': 'Abonnements Chauffeurs',
   '/users':         'Utilisateurs',
   '/dispatch':      'Dispatch',
   '/promos':        'Codes Promo',
@@ -186,6 +189,7 @@ export default function App() {
           <Route path="/bonus"         element={<Bonus />} />
           <Route path="/map"           element={<MapViewPage />} />
           <Route path="/pricing"       element={<Pricing />} />
+          <Route path="/subscriptions" element={<Subscriptions />} />
           <Route path="*"              element={<Navigate to="/dashboard" />} />
         </Routes>
       </Layout>

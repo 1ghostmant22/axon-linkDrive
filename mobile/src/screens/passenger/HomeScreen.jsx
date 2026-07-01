@@ -35,12 +35,14 @@ export default function PassengerHomeScreen({ navigation, route }) {
   const [vehicleType, setVehicleType] = useState(null);
   const searchTimeout = useRef(null);
 
-  // Tarifs Niamey : ~300 FCFA/km base, 200 FCFA minimum
-  const estimatePrice = (distanceKm) => {
-    const base = 200;
-    const perKm = 300;
-    const price = Math.max(base, Math.round((base + distanceKm * perKm) / 50) * 50);
-    return { min: price, max: Math.round(price * 1.5 / 50) * 50 };
+  const fetchEstimate = async (pickup, dropoff, vType) => {
+    try {
+      const res = await apiClient.get('/rides/estimate', {
+        params: { fromLat: pickup.lat, fromLng: pickup.lng, toLat: dropoff.lat, toLng: dropoff.lng, vehicleType: vType || 'sedan' },
+      });
+      if (res.success) return res.data;
+    } catch {}
+    return null;
   };
 
   // Charger adresses sauvegardées
@@ -102,12 +104,13 @@ export default function PassengerHomeScreen({ navigation, route }) {
   useEffect(() => {
     if (!pickupCoord || !dropoffCoord) { setRouteInfo(null); return; }
     getRoute(pickupCoord.lat, pickupCoord.lng, dropoffCoord.lat, dropoffCoord.lng)
-      .then(result => {
+      .then(async result => {
         if (result) {
           setRouteInfo(result);
-          const est = estimatePrice(result.distanceKm);
-          setSuggestedPrice(est);
-          if (!budget) setBudget(String(est.min));
+          const est = await fetchEstimate(pickupCoord, dropoffCoord, vehicleType);
+          const price = est ? { min: est.min, max: est.max } : { min: Math.round(result.distanceKm * 300 / 50) * 50 + 200, max: Math.round(result.distanceKm * 420 / 50) * 50 + 300 };
+          setSuggestedPrice(price);
+          if (!budget) setBudget(String(price.min));
           mapRef.current?.fitToCoordinates(
             [{ latitude: pickupCoord.lat, longitude: pickupCoord.lng }, { latitude: dropoffCoord.lat, longitude: dropoffCoord.lng }],
             { edgePadding: { top: 60, right: 40, bottom: 40, left: 40 }, animated: true }

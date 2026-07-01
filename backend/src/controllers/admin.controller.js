@@ -17,7 +17,7 @@ const getDashboard = async (req, res, next) => {
       ridesThisMonth, ridesThisWeek,
       revenueThisMonth, revenueTotal,
       pendingRides, avgRating,
-      activeSOS, pendingDocs,
+      activeSOS, pendingDocs, onlineDrivers,
     ] = await Promise.all([
       prisma.user.count(),
       prisma.user.count({ where: { role: 'DRIVER' } }),
@@ -42,6 +42,7 @@ const getDashboard = async (req, res, next) => {
       prisma.user.aggregate({ where: { role: 'DRIVER' }, _avg: { rating: true } }),
       prisma.sOSAlert.count({ where: { status: 'ACTIVE' } }),
       prisma.driverDocument.count({ where: { status: 'PENDING' } }),
+      prisma.user.count({ where: { role: 'DRIVER', isOnline: true } }),
     ]);
 
     // Revenu mensuel estimé (abonnements actifs × prix moyen)
@@ -66,6 +67,7 @@ const getDashboard = async (req, res, next) => {
         },
         quality: { avgDriverRating: Math.round((avgRating._avg.rating || 0) * 10) / 10 },
         alerts: { activeSOS, pendingDocs },
+        realtime: { onlineDrivers, pendingRides },
       },
     });
   } catch (err) { next(err); }
@@ -529,4 +531,48 @@ const getMapData = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-module.exports = { getDashboard, getDrivers, getRides, toggleDriver, approveDriver, hideReview, getRevenue, getReviews, getRevenueDetails, exportRidesCSV, exportRevenueCSV, getRecentActivity, getMapData };
+// GET /admin/subscriptions
+const getSubscriptions = async (req, res, next) => {
+  try {
+    const { status, search, page = 1, limit = 20 } = req.query;
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const now = new Date();
+
+    const where = {
+      ...(status === 'active'  && { status: 'ACTIVE', endDate: { gt: now } }),
+      ...(status === 'expired' && { OR: [{ status: 'EXPIRED' }, { status: 'ACTIVE', endDate: { lte: now } }] }),
+      ...(status === 'cancelled' && { status: 'CANCELLED' }),
+      driver: search ? { OR: [{ name: { contains: search, mode: 'insensitive' } }, { phone: { contains: search } }] } : undefined,
+    };
+
+    const [subs, total, activeCount, expiredCount] = await Promise.all([
+      prisma.subscription.findMany({
+        where,
+        include: {
+          driver: { select: { id: true, name: true, phone: true, rating: true, vehicle: true } },
+          payments: { orderBy: { paidAt: 'desc' }, take: 1 },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip, take: parseInt(limit),
+      }),
+      prisma.subscription.count({ where }),
+      prisma.subscription.count({ where: { status: 'ACTIVE', endDate: { gt: now } } }),
+      prisma.subscription.count({ where: { OR: [{ status: 'EXPIRED' }, { status: 'ACTIVE', endDate: { lte: now } }] } }),
+    ]);
+
+    res.json({
+      success: true,
+      data: {
+        subscriptions: subs.map(s => ({
+          ...s,
+          daysLeft: s.endDate ? Math.max(0, Math.ceil((new Date(s.endDate) - now) / 86400000)) : 0,
+          lastPayment: s.payments[0] || null,
+        })),
+        total, activeCount, expiredCount,
+        pagination: { page: parseInt(page), limit: parseInt(limit), totalPages: Math.ceil(total / parseInt(limit)) },
+      },
+    });
+  } catch (err) { next(err); }
+};
+
+module.exports = { getDashboard, getDrivers, getRides, toggleDriver, approveDriver, hideReview, getRevenue, getReviews, getRevenueDetails, exportRidesCSV, exportRevenueCSV, getRecentActivity, getMapData, getSubscriptions };

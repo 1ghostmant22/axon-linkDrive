@@ -6,6 +6,49 @@ const prisma = new PrismaClient();
 const BUDGET_MIN = 200;   // FCFA
 const BUDGET_MAX = 50000; // FCFA
 
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+const PRICING_DEFAULTS = {
+  moto:     { base: 300, perKm: 150 },
+  tricycle: { base: 400, perKm: 200 },
+  sedan:    { base: 500, perKm: 300 },
+  suv:      { base: 600, perKm: 400 },
+  minivan:  { base: 700, perKm: 450 },
+};
+
+// GET /rides/estimate
+const estimateRide = async (req, res, next) => {
+  try {
+    const { fromLat, fromLng, toLat, toLng, vehicleType } = req.query;
+    if (!fromLat || !fromLng || !toLat || !toLng) {
+      return res.status(400).json({ success: false, message: 'Coordonnées requises' });
+    }
+    const distanceKm = Math.round(haversineKm(+fromLat, +fromLng, +toLat, +toLng) * 10) / 10;
+    const settingsRows = await prisma.appSetting.findMany({ where: { category: 'vehicle_pricing' } });
+    const sm = {};
+    for (const row of settingsRows) sm[row.key] = parseInt(row.value);
+
+    const allTypes = {};
+    for (const [k, d] of Object.entries(PRICING_DEFAULTS)) {
+      const base  = sm[`price_${k}_base`]   || d.base;
+      const perKm = sm[`price_${k}_per_km`] || d.perKm;
+      const price = Math.max(base, Math.round((base + distanceKm * perKm) / 50) * 50);
+      allTypes[k.toUpperCase()] = { min: price, max: Math.round(price * 1.4 / 50) * 50 };
+    }
+
+    const vKey = (vehicleType || 'sedan').toLowerCase();
+    const sel = allTypes[vKey.toUpperCase()] || allTypes['SEDAN'];
+
+    res.json({ success: true, data: { distanceKm, vehicleType: vKey.toUpperCase(), ...sel, allTypes } });
+  } catch (err) { next(err); }
+};
+
 const createRide = async (req, res, next) => {
   try {
     const { pickupAddress, dropoffAddress, pickupLat, pickupLng, dropoffLat, dropoffLng, passengerBudget, vehicleTypeNeeded } = req.body;
@@ -147,4 +190,4 @@ const getMyDriverRides = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-module.exports = { createRide, getRide, getNearbyRides, cancelRide, startRide, completeRide, getMyRides, getMyDriverRides };
+module.exports = { createRide, getRide, getNearbyRides, cancelRide, startRide, completeRide, getMyRides, getMyDriverRides, estimateRide };
