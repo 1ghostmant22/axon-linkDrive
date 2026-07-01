@@ -40,6 +40,10 @@ import DriverProfileScreen from '../screens/shared/DriverProfileScreen';
 import EmergencyContactsScreen from '../screens/shared/EmergencyContactsScreen';
 import ScheduledRidesScreen from '../screens/passenger/ScheduledRidesScreen';
 import DocumentsScreen from '../screens/driver/DocumentsScreen';
+import DisputeScreen from '../screens/shared/DisputeScreen';
+import SavedAddressesScreen from '../screens/passenger/SavedAddressesScreen';
+import PerformanceScreen from '../screens/driver/PerformanceScreen';
+import BonusScreen from '../screens/driver/BonusScreen';
 
 const Stack = createStackNavigator();
 const Tab   = createBottomTabNavigator();
@@ -161,6 +165,9 @@ export default function AppNavigator({ navigationRef }) {
             <Stack.Screen name="DriverProfile"      component={DriverProfileScreen} />
             <Stack.Screen name="EmergencyContacts"  component={EmergencyContactsScreen} />
             <Stack.Screen name="Documents"          component={DocumentsScreen} />
+            <Stack.Screen name="Performance"        component={PerformanceScreen} />
+            <Stack.Screen name="Bonus"              component={BonusScreen} />
+            <Stack.Screen name="Dispute"            component={DisputeScreen} />
           </>
         ) : (
           // ── Passenger flow ──
@@ -177,8 +184,10 @@ export default function AppNavigator({ navigationRef }) {
             <Stack.Screen name="DriverProfile"      component={DriverProfileScreen} />
             <Stack.Screen name="Referral"           component={ReferralScreen} />
             <Stack.Screen name="NotifSettings"      component={NotificationSettingsScreen} />
-            <Stack.Screen name="EmergencyContacts"  component={EmergencyContactsScreen} />
-            <Stack.Screen name="ScheduledRides"     component={ScheduledRidesScreen} />
+            <Stack.Screen name="EmergencyContacts"   component={EmergencyContactsScreen} />
+            <Stack.Screen name="ScheduledRides"      component={ScheduledRidesScreen} />
+            <Stack.Screen name="SavedAddresses"      component={SavedAddressesScreen} />
+            <Stack.Screen name="Dispute"             component={DisputeScreen} />
           </>
         )}
       </Stack.Navigator>

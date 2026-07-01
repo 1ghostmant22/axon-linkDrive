@@ -1,5 +1,6 @@
 const { PrismaClient } = require('@prisma/client');
 const { sendPush } = require('../services/push.service');
+const { updateProgress } = require('./bonus.controller');
 const prisma = new PrismaClient();
 
 const BUDGET_MIN = 200;   // FCFA
@@ -108,6 +109,7 @@ const completeRide = async (req, res, next) => {
     sendPush(ride.passengerId, '✅ Course terminée !', `Montant : ${ride.finalPrice?.toLocaleString() || '—'} FCFA · N'oubliez pas de noter votre chauffeur`, { type: 'RIDE_COMPLETED', rideId: ride.id });
     if (ride.driverId) {
       sendPush(ride.driverId, '✅ Course terminée !', `${ride.finalPrice?.toLocaleString() || '—'} FCFA crédité sur votre wallet`, { type: 'RIDE_COMPLETED', rideId: ride.id });
+      updateProgress(ride.driverId);
     }
 
     res.json({ success: true, data: ride });

@@ -420,3 +420,71 @@ model Announcement {
   @@index([target])
   @@index([sentAt])
 }
+
+// ─── LITIGES / SIGNALEMENTS ───────────────────────────────────
+
+model RideDispute {
+  id          String    @id @default(uuid())
+  rideId      String
+  reporterId  String
+  type        String    // WRONG_ROUTE | PRICE_ISSUE | BEHAVIOR | ACCIDENT | OTHER
+  description String
+  status      String    @default("OPEN") // OPEN | IN_REVIEW | RESOLVED | DISMISSED
+  resolvedBy  String?
+  resolvedAt  DateTime?
+  resolution  String?
+  createdAt   DateTime  @default(now())
+
+  @@index([rideId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+// ─── ADRESSES SAUVEGARDÉES ────────────────────────────────────
+
+model SavedAddress {
+  id        String   @id @default(uuid())
+  userId    String
+  label     String   // HOME | WORK | OTHER
+  name      String
+  address   String
+  lat       Float
+  lng       Float
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@unique([userId, label])
+}
+
+// ─── BONUS / CAMPAGNES CHAUFFEURS ────────────────────────────
+
+model BonusCampaign {
+  id            String    @id @default(uuid())
+  title         String
+  description   String
+  targetTrips   Int
+  bonusAmount   Int
+  startDate     DateTime
+  endDate       DateTime
+  isActive      Boolean   @default(true)
+  createdBy     String
+  createdAt     DateTime  @default(now())
+  achievements  BonusAchievement[]
+
+  @@index([isActive])
+  @@index([endDate])
+}
+
+model BonusAchievement {
+  id          String        @id @default(uuid())
+  campaignId  String
+  campaign    BonusCampaign @relation(fields: [campaignId], references: [id])
+  driverId    String
+  progress    Int           @default(0)
+  completed   Boolean       @default(false)
+  paidAt      DateTime?
+  createdAt   DateTime      @default(now())
+
+  @@unique([campaignId, driverId])
+  @@index([driverId])
+}

@@ -98,12 +98,12 @@ export default function RideReceiptScreen({ navigation, route }) {
         </View>
 
         {/* Actions */}
-        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 32 }}>
+        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 12 }}>
           <TouchableOpacity
             onPress={handleShare}
             style={{ flex: 1, backgroundColor: '#2D2D4E', borderRadius: 16, paddingVertical: 16, alignItems: 'center', borderWidth: 1, borderColor: '#3D3D5E' }}
           >
-            <Text style={{ color: 'white', fontWeight: '600' }}>📤 Partager le reçu</Text>
+            <Text style={{ color: 'white', fontWeight: '600' }}>📤 Partager</Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => navigation.navigate('PassengerTabs')}
@@ -112,6 +112,15 @@ export default function RideReceiptScreen({ navigation, route }) {
             <Text style={{ color: 'white', fontWeight: 'bold' }}>🏠 Accueil</Text>
           </TouchableOpacity>
         </View>
+        <TouchableOpacity
+          onPress={() => navigation.navigate('Dispute', {
+            rideId: ride.id,
+            rideSummary: `Course #${ride.id?.slice(0, 8).toUpperCase()} · ${ride.pickupAddress?.split(',')[0]} → ${ride.dropoffAddress?.split(',')[0]}`,
+          })}
+          style={{ backgroundColor: '#2D2D4E', borderRadius: 16, paddingVertical: 14, alignItems: 'center', marginBottom: 32, borderWidth: 1, borderColor: '#E74C3C30' }}
+        >
+          <Text style={{ color: '#E74C3C', fontWeight: '600' }}>⚠️ Signaler un problème</Text>
+        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   );

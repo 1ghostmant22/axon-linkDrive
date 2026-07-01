@@ -20,4 +20,8 @@ router.use('/sos',           require('./sos.routes'));
 router.use('/scheduled',     require('./scheduled.routes'));
 router.use('/documents',     require('./documents.routes'));
 router.use('/settings',      require('./settings.routes'));
+router.use('/disputes',      require('./disputes.routes'));
+router.use('/addresses',     require('./addresses.routes'));
+router.use('/bonus',         require('./bonus.routes'));
+router.use('/driver-stats',  require('./driverStats.routes'));
 module.exports = router;

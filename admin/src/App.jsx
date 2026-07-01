@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall, Tag, AlertTriangle, FileText, Settings, Megaphone } from 'lucide-react';
+import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall, Tag, AlertTriangle, FileText, Settings, Megaphone, MessageSquareWarning, Trophy } from 'lucide-react';
 import Dashboard     from './pages/Dashboard';
 import Drivers       from './pages/Drivers';
 import Reviews       from './pages/Reviews';
@@ -14,6 +14,8 @@ import SosAlerts     from './pages/SosAlerts';
 import Documents     from './pages/Documents';
 import SettingsPage  from './pages/Settings';
 import Announcements from './pages/Announcements';
+import Disputes      from './pages/Disputes';
+import Bonus         from './pages/Bonus';
 
 const NAV = [
   { to: '/dashboard',     icon: LayoutDashboard, label: 'Dashboard' },
@@ -25,9 +27,11 @@ const NAV = [
   { to: '/users',         icon: Users,           label: 'Utilisateurs' },
   { to: '/dispatch',      icon: PhoneCall,       label: 'Dispatch' },
   { to: '/promos',        icon: Tag,             label: 'Promos' },
-  { to: '/sos',           icon: AlertTriangle,   label: 'Alertes SOS' },
-  { to: '/announcements', icon: Megaphone,       label: 'Annonces' },
-  { to: '/settings',      icon: Settings,        label: 'Paramètres' },
+  { to: '/sos',           icon: AlertTriangle,        label: 'Alertes SOS' },
+  { to: '/disputes',      icon: MessageSquareWarning, label: 'Litiges' },
+  { to: '/bonus',         icon: Trophy,               label: 'Bonus' },
+  { to: '/announcements', icon: Megaphone,            label: 'Annonces' },
+  { to: '/settings',      icon: Settings,             label: 'Paramètres' },
 ];
 
 const PAGE_TITLES = {
@@ -41,6 +45,8 @@ const PAGE_TITLES = {
   '/dispatch':      'Dispatch',
   '/promos':        'Codes Promo',
   '/sos':           'Alertes SOS',
+  '/disputes':      'Litiges & Signalements',
+  '/bonus':         'Bonus & Campagnes',
   '/announcements': 'Annonces',
   '/settings':      'Paramètres',
 };
@@ -170,6 +176,8 @@ export default function App() {
           <Route path="/documents"     element={<Documents />} />
           <Route path="/settings"      element={<SettingsPage />} />
           <Route path="/announcements" element={<Announcements />} />
+          <Route path="/disputes"      element={<Disputes />} />
+          <Route path="/bonus"         element={<Bonus />} />
           <Route path="*"              element={<Navigate to="/dashboard" />} />
         </Routes>
       </Layout>
