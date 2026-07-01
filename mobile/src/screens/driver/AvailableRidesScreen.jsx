@@ -14,7 +14,14 @@ export default function AvailableRidesScreen({ navigation }) {
   const [submitting, setSubmitting] = useState(null);
   const [counterOffers, setCounterOffers] = useState({});
   const [isOnline, setIsOnline] = useState(false);
+  const [todayEarnings, setTodayEarnings] = useState(null);
   const { makeOffer } = useNegotiationStore();
+
+  useEffect(() => {
+    apiClient.get('/wallet/earnings').then(res => {
+      if (res.success) setTodayEarnings(res.data.today?.amount ?? 0);
+    }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -25,6 +32,7 @@ export default function AvailableRidesScreen({ navigation }) {
 
       socket?.emit('driver:online', { lat: loc.coords.latitude, lng: loc.coords.longitude });
       setIsOnline(true);
+      apiClient.patch('/users/me/availability', { isOnline: true }).catch(() => {});
 
       // Nouvelle course disponible
       socket?.on('ride:new', async ({ rideId }) => {
@@ -150,6 +158,19 @@ export default function AvailableRidesScreen({ navigation }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#1A1A2E' }}>
       <View style={{ padding: 16, flex: 1 }}>
+        {todayEarnings !== null && (
+          <View style={{ backgroundColor: '#22C55E10', borderRadius: 14, padding: 12, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: '#22C55E20' }}>
+            <Text style={{ fontSize: 20 }}>💰</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: '#8A8A9A', fontSize: 11 }}>Gains aujourd'hui</Text>
+              <Text style={{ color: '#22C55E', fontSize: 18, fontWeight: 'bold' }}>{todayEarnings.toLocaleString()} FCFA</Text>
+            </View>
+            <TouchableOpacity onPress={() => navigation.navigate('Earnings')}
+              style={{ backgroundColor: '#22C55E20', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6 }}>
+              <Text style={{ color: '#22C55E', fontSize: 11, fontWeight: '600' }}>Voir tout</Text>
+            </TouchableOpacity>
+          </View>
+        )}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
           <Text style={{ color: 'white', fontSize: 20, fontWeight: 'bold' }}>Courses disponibles</Text>
           <TouchableOpacity
@@ -159,10 +180,12 @@ export default function AvailableRidesScreen({ navigation }) {
                 socket?.emit('driver:offline');
                 setIsOnline(false);
                 setRides([]);
+                apiClient.patch('/users/me/availability', { isOnline: false }).catch(() => {});
               } else {
                 const loc = await Location.getCurrentPositionAsync({});
                 socket?.emit('driver:online', { lat: loc.coords.latitude, lng: loc.coords.longitude });
                 setIsOnline(true);
+                apiClient.patch('/users/me/availability', { isOnline: true }).catch(() => {});
                 const res = await apiClient.get('/rides/nearby');
                 if (res.success) setRides(res.data);
               }

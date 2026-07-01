@@ -1,7 +1,19 @@
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '../api/client';
+
+const NOTIF_KEY = 'axon_notifications';
+
+async function logNotification(title, body, data) {
+  try {
+    const raw = await AsyncStorage.getItem(NOTIF_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    list.unshift({ id: Date.now().toString(), title, body, type: data?.type, receivedAt: new Date().toISOString() });
+    await AsyncStorage.setItem(NOTIF_KEY, JSON.stringify(list.slice(0, 100)));
+  } catch {}
+}
 
 // Afficher les notifications en foreground
 Notifications.setNotificationHandler({
@@ -71,7 +83,11 @@ export async function unregisterPushToken() {
 }
 
 export function onNotificationReceived(callback) {
-  return Notifications.addNotificationReceivedListener(callback);
+  return Notifications.addNotificationReceivedListener((notification) => {
+    const { title, body, data } = notification.request.content;
+    logNotification(title, body, data);
+    callback(notification);
+  });
 }
 
 export function onNotificationTapped(callback) {

@@ -41,6 +41,7 @@ import EmergencyContactsScreen from '../screens/shared/EmergencyContactsScreen';
 import ScheduledRidesScreen from '../screens/passenger/ScheduledRidesScreen';
 import DocumentsScreen from '../screens/driver/DocumentsScreen';
 import DisputeScreen from '../screens/shared/DisputeScreen';
+import NotificationsScreen from '../screens/shared/NotificationsScreen';
 import SavedAddressesScreen from '../screens/passenger/SavedAddressesScreen';
 import PassengerWalletScreen from '../screens/passenger/WalletScreen';
 import PerformanceScreen from '../screens/driver/PerformanceScreen';
@@ -169,6 +170,7 @@ export default function AppNavigator({ navigationRef }) {
             <Stack.Screen name="Performance"        component={PerformanceScreen} />
             <Stack.Screen name="Bonus"              component={BonusScreen} />
             <Stack.Screen name="Dispute"            component={DisputeScreen} />
+            <Stack.Screen name="Notifications"      component={NotificationsScreen} />
           </>
         ) : (
           // ── Passenger flow ──
@@ -190,6 +192,7 @@ export default function AppNavigator({ navigationRef }) {
             <Stack.Screen name="SavedAddresses"      component={SavedAddressesScreen} />
             <Stack.Screen name="PassengerWallet"     component={PassengerWalletScreen} />
             <Stack.Screen name="Dispute"             component={DisputeScreen} />
+            <Stack.Screen name="Notifications"       component={NotificationsScreen} />
           </>
         )}
       </Stack.Navigator>

@@ -54,4 +54,13 @@ const updateVehicle = async (req, res, next) => {
   }
 };
 
-module.exports = { getProfile, updateProfile, updateVehicle };
+const updateAvailability = async (req, res, next) => {
+  try {
+    const { isOnline } = req.body;
+    if (typeof isOnline !== 'boolean') return res.status(400).json({ success: false, message: 'isOnline (boolean) requis' });
+    const user = await prisma.user.update({ where: { id: req.user.id }, data: { isOnline } });
+    res.json({ success: true, data: { isOnline: user.isOnline } });
+  } catch (err) { next(err); }
+};
+
+module.exports = { getProfile, updateProfile, updateVehicle, updateAvailability };

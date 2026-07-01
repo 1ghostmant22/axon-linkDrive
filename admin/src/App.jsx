@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall, Tag, AlertTriangle, FileText, Settings, Megaphone, MessageSquareWarning, Trophy, Map } from 'lucide-react';
+import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall, Tag, AlertTriangle, FileText, Settings, Megaphone, MessageSquareWarning, Trophy, Map, Gauge } from 'lucide-react';
 import Dashboard     from './pages/Dashboard';
 import Drivers       from './pages/Drivers';
 import Reviews       from './pages/Reviews';
@@ -17,6 +17,7 @@ import Announcements from './pages/Announcements';
 import Disputes      from './pages/Disputes';
 import Bonus         from './pages/Bonus';
 import MapViewPage   from './pages/MapView';
+import Pricing       from './pages/Pricing';
 
 const NAV = [
   { to: '/dashboard',     icon: LayoutDashboard, label: 'Dashboard' },
@@ -29,6 +30,7 @@ const NAV = [
   { to: '/users',         icon: Users,           label: 'Utilisateurs' },
   { to: '/dispatch',      icon: PhoneCall,       label: 'Dispatch' },
   { to: '/promos',        icon: Tag,             label: 'Promos' },
+  { to: '/pricing',       icon: Gauge,           label: 'Tarification' },
   { to: '/sos',           icon: AlertTriangle,        label: 'Alertes SOS' },
   { to: '/disputes',      icon: MessageSquareWarning, label: 'Litiges' },
   { to: '/bonus',         icon: Trophy,               label: 'Bonus' },
@@ -47,6 +49,7 @@ const PAGE_TITLES = {
   '/users':         'Utilisateurs',
   '/dispatch':      'Dispatch',
   '/promos':        'Codes Promo',
+  '/pricing':       'Tarification',
   '/sos':           'Alertes SOS',
   '/disputes':      'Litiges & Signalements',
   '/bonus':         'Bonus & Campagnes',
@@ -182,6 +185,7 @@ export default function App() {
           <Route path="/disputes"      element={<Disputes />} />
           <Route path="/bonus"         element={<Bonus />} />
           <Route path="/map"           element={<MapViewPage />} />
+          <Route path="/pricing"       element={<Pricing />} />
           <Route path="*"              element={<Navigate to="/dashboard" />} />
         </Routes>
       </Layout>

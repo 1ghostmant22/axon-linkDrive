@@ -206,8 +206,8 @@ const getEarnings = async (req, res, next) => {
 const topupWallet = async (req, res, next) => {
   try {
     const { amount, phone } = req.body;
-    if (!amount || !phone) return res.status(400).json({ success: false, message: 'Montant et téléphone requis' });
-    if (amount < 500)  return res.status(400).json({ success: false, message: 'Minimum 500 FCFA' });
+    if (!amount) return res.status(400).json({ success: false, message: 'Montant requis' });
+    if (amount < 100)  return res.status(400).json({ success: false, message: 'Minimum 100 FCFA' });
     if (amount > 100000) return res.status(400).json({ success: false, message: 'Maximum 100 000 FCFA par recharge' });
 
     const orderId = `TU-${req.user.id.slice(0, 8)}-${Date.now()}`;
@@ -223,7 +223,7 @@ const topupWallet = async (req, res, next) => {
         walletId: wallet.id,
         amount,
         type: 'TOPUP_PENDING',
-        label: `Recharge ${amount.toLocaleString()} FCFA depuis ${phone} · Réf: ${orderId}`,
+        label: `Recharge ${amount.toLocaleString()} FCFA${phone ? ` depuis ${phone}` : ''} · Réf: ${orderId}`,
       },
     });
 
@@ -249,8 +249,11 @@ const topupWallet = async (req, res, next) => {
  */
 const getBalance = async (req, res, next) => {
   try {
-    const wallet = await prisma.wallet.findUnique({ where: { userId: req.user.id } });
-    res.json({ success: true, data: { balance: wallet?.balance || 0 } });
+    const wallet = await prisma.wallet.findUnique({
+      where: { userId: req.user.id },
+      include: { transactions: { orderBy: { createdAt: 'desc' }, take: 20 } },
+    });
+    res.json({ success: true, data: { balance: wallet?.balance || 0, transactions: wallet?.transactions || [] } });
   } catch (err) { next(err); }
 };
 

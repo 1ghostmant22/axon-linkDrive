@@ -9,16 +9,20 @@ import apiClient from '../../api/client';
 const QUICK_AMOUNTS = [500, 1000, 2000, 5000];
 
 export default function WalletScreen({ navigation }) {
-  const [balance, setBalance]   = useState(null);
-  const [amount, setAmount]     = useState('');
-  const [phone, setPhone]       = useState('');
-  const [loading, setLoading]   = useState(true);
-  const [topping, setTopping]   = useState(false);
+  const [balance, setBalance]         = useState(null);
+  const [transactions, setTransactions] = useState([]);
+  const [amount, setAmount]           = useState('');
+  const [phone, setPhone]             = useState('');
+  const [loading, setLoading]         = useState(true);
+  const [topping, setTopping]         = useState(false);
 
   const fetchBalance = async () => {
     try {
       const res = await apiClient.get('/wallet/balance');
-      if (res.success) setBalance(res.data.balance);
+      if (res.success) {
+        setBalance(res.data.balance);
+        setTransactions(res.data.transactions || []);
+      }
     } catch {}
     finally { setLoading(false); }
   };
@@ -32,15 +36,22 @@ export default function WalletScreen({ navigation }) {
     try {
       const res = await apiClient.post('/wallet/topup', { amount: amt, phone: phone || undefined });
       if (res.success) {
-        setBalance(res.data.balance);
         setAmount('');
-        Alert.alert('Rechargé !', `Votre solde est maintenant de ${res.data.balance.toLocaleString()} FCFA`);
+        Alert.alert('Rechargé !', `${amt.toLocaleString()} FCFA ajoutés à votre portefeuille`);
+        fetchBalance();
       } else {
         Alert.alert('Erreur', res.message || 'Échec du rechargement');
       }
     } catch (e) {
       Alert.alert('Erreur', 'Impossible de recharger pour le moment');
     } finally { setTopping(false); }
+  };
+
+  const TX_COLORS = {
+    TOPUP:         { color: '#22C55E', prefix: '+', label: 'Recharge' },
+    TOPUP_PENDING: { color: '#F59E0B', prefix: '+', label: 'Recharge en cours' },
+    CREDIT:        { color: '#22C55E', prefix: '+', label: 'Crédit' },
+    DEBIT:         { color: '#E74C3C', prefix: '-', label: 'Débit' },
   };
 
   return (
@@ -120,6 +131,36 @@ export default function WalletScreen({ navigation }) {
               )}
             </TouchableOpacity>
           </View>
+
+          {/* Transactions */}
+          {transactions.length > 0 && (
+            <View style={{ backgroundColor: '#2D2D4E', borderRadius: 20, overflow: 'hidden', marginBottom: 16 }}>
+              <View style={{ padding: 16, paddingBottom: 8 }}>
+                <Text style={{ color: 'white', fontSize: 15, fontWeight: '600' }}>Historique</Text>
+              </View>
+              {transactions.map((tx, i) => {
+                const style = TX_COLORS[tx.type] || { color: '#8A8A9A', prefix: '', label: tx.type };
+                const date = new Date(tx.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+                return (
+                  <View key={tx.id} style={{ paddingHorizontal: 16, paddingVertical: 12,
+                    borderTopWidth: i === 0 ? 0 : 1, borderTopColor: '#1A1A2E30',
+                    flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <View style={{ width: 38, height: 38, borderRadius: 19,
+                      backgroundColor: style.color + '18', alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ fontSize: 18 }}>{tx.type.startsWith('TOPUP') ? '💳' : tx.type === 'CREDIT' ? '💰' : '💸'}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: 'white', fontSize: 13, fontWeight: '500' }} numberOfLines={1}>{tx.label}</Text>
+                      <Text style={{ color: '#8A8A9A', fontSize: 11, marginTop: 2 }}>{date}</Text>
+                    </View>
+                    <Text style={{ color: style.color, fontSize: 15, fontWeight: 'bold' }}>
+                      {style.prefix}{Math.abs(tx.amount).toLocaleString()} F
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          )}
 
           {/* Info */}
           <View style={{ backgroundColor: '#2D2D4E', borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>

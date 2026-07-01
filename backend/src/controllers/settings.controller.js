@@ -15,6 +15,17 @@ const DEFAULT_SETTINGS = [
   { key: 'app_maintenance', value: 'false', label: 'Mode maintenance', category: 'general' },
   { key: 'sos_police_number', value: '17', label: 'Numéro police', category: 'safety' },
   { key: 'sos_samu_number', value: '15', label: 'Numéro SAMU', category: 'safety' },
+  // Tarification par type de véhicule
+  { key: 'price_moto_base',       value: '300',  label: 'MOTO - Base (FCFA)',          category: 'vehicle_pricing' },
+  { key: 'price_moto_per_km',     value: '150',  label: 'MOTO - Par km (FCFA)',         category: 'vehicle_pricing' },
+  { key: 'price_tricycle_base',   value: '400',  label: 'TRICYCLE - Base (FCFA)',        category: 'vehicle_pricing' },
+  { key: 'price_tricycle_per_km', value: '200',  label: 'TRICYCLE - Par km (FCFA)',      category: 'vehicle_pricing' },
+  { key: 'price_sedan_base',      value: '500',  label: 'BERLINE - Base (FCFA)',         category: 'vehicle_pricing' },
+  { key: 'price_sedan_per_km',    value: '300',  label: 'BERLINE - Par km (FCFA)',       category: 'vehicle_pricing' },
+  { key: 'price_suv_base',        value: '600',  label: 'SUV - Base (FCFA)',             category: 'vehicle_pricing' },
+  { key: 'price_suv_per_km',      value: '400',  label: 'SUV - Par km (FCFA)',           category: 'vehicle_pricing' },
+  { key: 'price_minivan_base',    value: '700',  label: 'MINIVAN - Base (FCFA)',         category: 'vehicle_pricing' },
+  { key: 'price_minivan_per_km',  value: '450',  label: 'MINIVAN - Par km (FCFA)',       category: 'vehicle_pricing' },
 ];
 
 // GET /admin/settings — Récupérer tous les paramètres
