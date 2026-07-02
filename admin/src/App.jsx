@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall, Tag, AlertTriangle, FileText, Settings, Megaphone, MessageSquareWarning, Trophy, Map, Gauge, CreditCard, BarChart2 } from 'lucide-react';
+import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall, Tag, AlertTriangle, FileText, Settings, Megaphone, MessageSquareWarning, Trophy, Map, Gauge, CreditCard, BarChart2, BellRing } from 'lucide-react';
 import Dashboard     from './pages/Dashboard';
 import Drivers       from './pages/Drivers';
 import Reviews       from './pages/Reviews';
@@ -20,6 +20,7 @@ import MapViewPage    from './pages/MapView';
 import Pricing        from './pages/Pricing';
 import Subscriptions  from './pages/Subscriptions';
 import Analytics      from './pages/Analytics';
+import PushBroadcast  from './pages/PushBroadcast';
 
 const NAV = [
   { to: '/dashboard',     icon: LayoutDashboard, label: 'Dashboard' },
@@ -39,6 +40,7 @@ const NAV = [
   { to: '/bonus',         icon: Trophy,               label: 'Bonus' },
   { to: '/announcements', icon: Megaphone,            label: 'Annonces' },
   { to: '/analytics',     icon: BarChart2,            label: 'Analytiques' },
+  { to: '/push',          icon: BellRing,             label: 'Notifications push' },
   { to: '/settings',      icon: Settings,             label: 'Paramètres' },
 ];
 
@@ -60,6 +62,7 @@ const PAGE_TITLES = {
   '/bonus':         'Bonus & Campagnes',
   '/announcements': 'Annonces',
   '/analytics':     'Analytiques',
+  '/push':          'Notifications Push',
   '/settings':      'Paramètres',
 };
 
@@ -194,6 +197,7 @@ export default function App() {
           <Route path="/pricing"       element={<Pricing />} />
           <Route path="/subscriptions" element={<Subscriptions />} />
           <Route path="/analytics"     element={<Analytics />} />
+          <Route path="/push"          element={<PushBroadcast />} />
           <Route path="*"              element={<Navigate to="/dashboard" />} />
         </Routes>
       </Layout>

@@ -119,5 +119,6 @@ const initSocket = (server) => {
   return io;
 };
 
-const getIO = () => { if (!io) throw new Error('Socket.IO non initialise'); return io; };
+const NO_OP_IO = { to: () => NO_OP_IO, in: () => NO_OP_IO, emit: () => {}, on: () => {} };
+const getIO = () => io || NO_OP_IO;
 module.exports = { initSocket, getIO };

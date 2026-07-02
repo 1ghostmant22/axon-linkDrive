@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { View, Text, TouchableOpacity, FlatList, Alert, ActivityIndicator, TextInput, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -7,6 +7,43 @@ import { searchAddress } from '../../services/geocoding.service';
 
 const STATUS_COLORS = { SCHEDULED: '#3B82F6', DISPATCHED: '#22C55E', CANCELLED: '#8A8A9A' };
 const STATUS_LABELS = { SCHEDULED: 'Programmée', DISPATCHED: 'Lancée', CANCELLED: 'Annulée' };
+
+function useCountdown(targetDate) {
+  const [timeLeft, setTimeLeft] = useState('');
+  const intervalRef = useRef(null);
+
+  useEffect(() => {
+    const update = () => {
+      const diff = new Date(targetDate) - Date.now();
+      if (diff <= 0) { setTimeLeft('Imminente'); return; }
+      const h = Math.floor(diff / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      if (h > 24) {
+        const days = Math.floor(h / 24);
+        setTimeLeft(`dans ${days}j ${h % 24}h`);
+      } else if (h > 0) {
+        setTimeLeft(`dans ${h}h ${m}min`);
+      } else {
+        setTimeLeft(`dans ${m}min ${s}s`);
+      }
+    };
+    update();
+    intervalRef.current = setInterval(update, 1000);
+    return () => clearInterval(intervalRef.current);
+  }, [targetDate]);
+
+  return timeLeft;
+}
+
+function CountdownBadge({ scheduledAt }) {
+  const timeLeft = useCountdown(scheduledAt);
+  const diff = new Date(scheduledAt) - Date.now();
+  const color = diff < 30 * 60 * 1000 ? '#E8593C' : diff < 2 * 3600000 ? '#F59E0B' : '#3B82F6';
+  return (
+    <Text style={{ color, fontSize: 12, fontWeight: '700', marginTop: 4 }}>⏱ {timeLeft}</Text>
+  );
+}
 
 export default function ScheduledRidesScreen({ navigation }) {
   const [rides, setRides] = useState([]);
@@ -213,6 +250,7 @@ export default function ScheduledRidesScreen({ navigation }) {
                     <Text style={{ color: '#3B82F6', fontSize: 12, fontWeight: '600' }}>
                       ⏰ {formatDate(item.scheduledAt)}
                     </Text>
+                    {item.status === 'SCHEDULED' && <CountdownBadge scheduledAt={item.scheduledAt} />}
                     {item.status === 'SCHEDULED' && (
                       <TouchableOpacity onPress={() => handleCancel(item.id)}
                         style={{ marginTop: 10, backgroundColor: '#E74C3C15', borderRadius: 10, paddingVertical: 10, alignItems: 'center', borderWidth: 1, borderColor: '#E74C3C30' }}>

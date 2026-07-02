@@ -1,5 +1,30 @@
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
+const { sendPushToMany } = require('../services/push.service');
+
+const broadcastPush = async (req, res, next) => {
+  try {
+    const { title, body, target = 'ALL' } = req.body;
+    if (!title || !body) return res.status(400).json({ success: false, message: 'title et body requis' });
+
+    const roleFilter = target === 'DRIVERS' ? { role: 'DRIVER' } : target === 'PASSENGERS' ? { role: 'PASSENGER' } : {};
+    const users = await prisma.user.findMany({ where: roleFilter, select: { id: true } });
+    const userIds = users.map(u => u.id);
+
+    await sendPushToMany(userIds, title, body, { type: 'broadcast' });
+
+    // Sauvegarder l'annonce en parallèle
+    await prisma.announcement.create({
+      data: {
+        title, body,
+        target: target === 'DRIVERS' ? 'DRIVERS' : target === 'PASSENGERS' ? 'PASSENGERS' : 'ALL',
+        senderId: req.user.id,
+      },
+    }).catch(() => {});
+
+    res.json({ success: true, message: `Notification envoyée à ${userIds.length} utilisateur(s)`, count: userIds.length });
+  } catch (err) { next(err); }
+};
 
 const registerToken = async (req, res, next) => {
   try {
@@ -28,4 +53,4 @@ const removeToken = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-module.exports = { registerToken, removeToken };
+module.exports = { registerToken, removeToken, broadcastPush };

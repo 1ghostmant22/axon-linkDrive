@@ -6,6 +6,7 @@ const { getAlerts, resolveAlert } = require('../controllers/sos.controller');
 const { getAllDocuments, reviewDocument } = require('../controllers/documents.controller');
 const { getSettings, updateSettings } = require('../controllers/settings.controller');
 const { sendAnnouncement, getAnnouncements } = require('../controllers/announcements.controller');
+const { broadcastPush } = require('../controllers/push.controller');
 
 router.use(apiLimiter, authenticate, requireRole('ADMIN'));
 
@@ -44,5 +45,8 @@ router.get('/analytics',            getAnalytics);
 // Annonces
 router.get('/announcements',        getAnnouncements);
 router.post('/announcements',       sendAnnouncement);
+
+// Push broadcast
+router.post('/push/broadcast',      broadcastPush);
 
 module.exports = router;
