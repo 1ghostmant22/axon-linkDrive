@@ -46,6 +46,7 @@ import SavedAddressesScreen from '../screens/passenger/SavedAddressesScreen';
 import PassengerWalletScreen from '../screens/passenger/WalletScreen';
 import PerformanceScreen from '../screens/driver/PerformanceScreen';
 import BonusScreen from '../screens/driver/BonusScreen';
+import PassengerRatingScreen from '../screens/driver/PassengerRatingScreen';
 
 const Stack = createStackNavigator();
 const Tab   = createBottomTabNavigator();
@@ -171,6 +172,7 @@ export default function AppNavigator({ navigationRef }) {
             <Stack.Screen name="Bonus"              component={BonusScreen} />
             <Stack.Screen name="Dispute"            component={DisputeScreen} />
             <Stack.Screen name="Notifications"      component={NotificationsScreen} />
+            <Stack.Screen name="PassengerRating"    component={PassengerRatingScreen} />
           </>
         ) : (
           // ── Passenger flow ──

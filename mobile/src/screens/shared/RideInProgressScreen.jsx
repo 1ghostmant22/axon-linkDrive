@@ -192,9 +192,21 @@ export default function RideInProgressScreen({ navigation, route }) {
           await apiClient.patch(`/rides/${ride?.id}/complete`);
           getSocket()?.emit('ride:completed', { rideId: ride?.id });
           setRideStatus('COMPLETED');
-          Alert.alert('Course terminée ✅', `${ride?.finalPrice?.toLocaleString()} FCFA encaissés`, [
-            { text: 'OK', onPress: () => { reset(); navigation.navigate('DriverTabs'); } }
-          ]);
+          reset();
+          Alert.alert(
+            'Course terminée ✅',
+            `${ride?.finalPrice?.toLocaleString()} FCFA encaissés`,
+            [
+              {
+                text: 'Évaluer le passager',
+                onPress: () => navigation.replace('PassengerRating', {
+                  rideId: ride?.id,
+                  passengerName: ride?.passenger?.name || 'le passager',
+                }),
+              },
+              { text: 'Plus tard', onPress: () => navigation.navigate('DriverTabs') },
+            ]
+          );
         } catch (err) { Alert.alert('Erreur', err.message); }
       }},
     ]);

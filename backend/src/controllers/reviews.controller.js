@@ -155,4 +155,34 @@ const getLeaderboard = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-module.exports = { createReview, getDriverReviews, getLeaderboard, REVIEW_TAGS };
+/**
+ * POST /reviews/passenger — Chauffeur note le passager après course
+ */
+const ratePassenger = async (req, res, next) => {
+  try {
+    const { rideId, score, comment } = req.body;
+    if (!rideId || !score) return res.status(400).json({ success: false, message: 'rideId et score requis' });
+    if (score < 1 || score > 5) return res.status(400).json({ success: false, message: 'Score entre 1 et 5' });
+
+    const ride = await prisma.ride.findUnique({ where: { id: rideId } });
+    if (!ride) return res.status(404).json({ success: false, message: 'Course non trouvée' });
+    if (ride.driverId !== req.user.id) return res.status(403).json({ success: false, message: 'Non autorisé' });
+    if (ride.status !== 'COMPLETED') return res.status(400).json({ success: false, message: 'La course doit être terminée' });
+
+    const existing = await prisma.rating.findFirst({ where: { rideId, raterId: req.user.id } });
+    if (existing) return res.status(409).json({ success: false, message: 'Vous avez déjà noté ce passager' });
+
+    await prisma.rating.create({
+      data: { rideId, raterId: ride.driverId, ratedId: ride.passengerId, score, comment },
+    });
+
+    // Recalculer note moyenne du passager
+    const stats = await prisma.rating.aggregate({ where: { ratedId: ride.passengerId }, _avg: { score: true } });
+    const newRating = Math.round((stats._avg.score || 5.0) * 10) / 10;
+    await prisma.user.update({ where: { id: ride.passengerId }, data: { rating: newRating } });
+
+    res.status(201).json({ success: true, message: 'Passager noté', data: { passengerNewRating: newRating } });
+  } catch (err) { next(err); }
+};
+
+module.exports = { createReview, getDriverReviews, getLeaderboard, ratePassenger, REVIEW_TAGS };

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall, Tag, AlertTriangle, FileText, Settings, Megaphone, MessageSquareWarning, Trophy, Map, Gauge, CreditCard } from 'lucide-react';
+import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall, Tag, AlertTriangle, FileText, Settings, Megaphone, MessageSquareWarning, Trophy, Map, Gauge, CreditCard, BarChart2 } from 'lucide-react';
 import Dashboard     from './pages/Dashboard';
 import Drivers       from './pages/Drivers';
 import Reviews       from './pages/Reviews';
@@ -19,6 +19,7 @@ import Bonus         from './pages/Bonus';
 import MapViewPage    from './pages/MapView';
 import Pricing        from './pages/Pricing';
 import Subscriptions  from './pages/Subscriptions';
+import Analytics      from './pages/Analytics';
 
 const NAV = [
   { to: '/dashboard',     icon: LayoutDashboard, label: 'Dashboard' },
@@ -37,6 +38,7 @@ const NAV = [
   { to: '/disputes',      icon: MessageSquareWarning, label: 'Litiges' },
   { to: '/bonus',         icon: Trophy,               label: 'Bonus' },
   { to: '/announcements', icon: Megaphone,            label: 'Annonces' },
+  { to: '/analytics',     icon: BarChart2,            label: 'Analytiques' },
   { to: '/settings',      icon: Settings,             label: 'Paramètres' },
 ];
 
@@ -57,6 +59,7 @@ const PAGE_TITLES = {
   '/disputes':      'Litiges & Signalements',
   '/bonus':         'Bonus & Campagnes',
   '/announcements': 'Annonces',
+  '/analytics':     'Analytiques',
   '/settings':      'Paramètres',
 };
 
@@ -190,6 +193,7 @@ export default function App() {
           <Route path="/map"           element={<MapViewPage />} />
           <Route path="/pricing"       element={<Pricing />} />
           <Route path="/subscriptions" element={<Subscriptions />} />
+          <Route path="/analytics"     element={<Analytics />} />
           <Route path="*"              element={<Navigate to="/dashboard" />} />
         </Routes>
       </Layout>

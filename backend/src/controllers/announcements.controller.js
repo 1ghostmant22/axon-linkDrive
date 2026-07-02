@@ -55,4 +55,25 @@ const getAnnouncements = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-module.exports = { sendAnnouncement, getAnnouncements };
+// GET /announcements/latest — Dernière annonce destinée à l'utilisateur (mobile)
+const getLatestAnnouncement = async (req, res, next) => {
+  try {
+    const role = req.user?.role || 'PASSENGER';
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+
+    const ann = await prisma.announcement.findFirst({
+      where: {
+        sentAt: { gte: sevenDaysAgo },
+        OR: [
+          { target: 'ALL' },
+          { target: role === 'DRIVER' ? 'DRIVERS' : 'PASSENGERS' },
+        ],
+      },
+      orderBy: { sentAt: 'desc' },
+    });
+
+    res.json({ success: true, data: ann || null });
+  } catch (err) { next(err); }
+};
+
+module.exports = { sendAnnouncement, getAnnouncements, getLatestAnnouncement };

@@ -33,7 +33,13 @@ export default function PassengerHomeScreen({ navigation, route }) {
   const [promoError, setPromoError] = useState('');
   const [savedAddresses, setSavedAddresses] = useState([]);
   const [vehicleType, setVehicleType] = useState(null);
+  const [announcement, setAnnouncement] = useState(null);
+  const [announcementDismissed, setAnnouncementDismissed] = useState(false);
   const searchTimeout = useRef(null);
+
+  useEffect(() => {
+    apiClient.get('/announcements/latest').then(res => { if (res.success && res.data) setAnnouncement(res.data); }).catch(() => {});
+  }, []);
 
   const fetchEstimate = async (pickup, dropoff, vType) => {
     try {
@@ -158,6 +164,16 @@ export default function PassengerHomeScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#1A1A2E' }}>
+      {/* Bannière annonce */}
+      {announcement && !announcementDismissed && (
+        <View style={{ backgroundColor: '#E8593C15', borderBottomWidth: 1, borderBottomColor: '#E8593C30', paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Text style={{ fontSize: 16 }}>📢</Text>
+          <Text style={{ color: '#EEEEF5', fontSize: 13, flex: 1 }} numberOfLines={2}>{announcement.title}: {announcement.body}</Text>
+          <TouchableOpacity onPress={() => setAnnouncementDismissed(true)}>
+            <Text style={{ color: '#E8593C', fontSize: 18, fontWeight: 'bold' }}>×</Text>
+          </TouchableOpacity>
+        </View>
+      )}
       {/* Carte */}
       <MapView
         ref={mapRef}

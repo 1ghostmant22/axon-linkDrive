@@ -531,6 +531,70 @@ const getMapData = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+// GET /admin/analytics — Statistiques avancées des courses
+const getAnalytics = async (req, res, next) => {
+  try {
+    const now = new Date();
+    const thirtyDaysAgo = new Date(now - 30 * 24 * 60 * 60 * 1000);
+
+    // Toutes les courses des 30 derniers jours
+    const rides = await prisma.ride.findMany({
+      where: { createdAt: { gte: thirtyDaysAgo } },
+      select: { status: true, createdAt: true, vehicleTypeNeeded: true, finalPrice: true, passengerBudget: true, distanceKm: true },
+    });
+
+    // Répartition par heure (0-23)
+    const byHour = Array.from({ length: 24 }, (_, h) => ({ hour: h, count: 0 }));
+    // Répartition par jour de semaine (0=Dim, 1=Lun, ...)
+    const byDay = [
+      { day: 'Dim', count: 0 }, { day: 'Lun', count: 0 }, { day: 'Mar', count: 0 },
+      { day: 'Mer', count: 0 }, { day: 'Jeu', count: 0 }, { day: 'Ven', count: 0 },
+      { day: 'Sam', count: 0 },
+    ];
+    // Par type véhicule
+    const byVehicle = {};
+    // Prix moyen, taux conversion
+    let totalFinal = 0, countFinal = 0;
+
+    for (const ride of rides) {
+      const d = new Date(ride.createdAt);
+      byHour[d.getHours()].count++;
+      byDay[d.getDay()].count++;
+      if (ride.vehicleTypeNeeded) byVehicle[ride.vehicleTypeNeeded] = (byVehicle[ride.vehicleTypeNeeded] || 0) + 1;
+      if (ride.finalPrice) { totalFinal += ride.finalPrice; countFinal++; }
+    }
+
+    const completed  = rides.filter(r => r.status === 'COMPLETED').length;
+    const cancelled  = rides.filter(r => r.status === 'CANCELLED').length;
+    const avgPrice   = countFinal > 0 ? Math.round(totalFinal / countFinal) : 0;
+    const convRate   = rides.length > 0 ? Math.round((completed / rides.length) * 100) : 0;
+
+    // Derniers 14 jours - volume quotidien
+    const daily = [];
+    for (let i = 13; i >= 0; i--) {
+      const start = new Date(now); start.setDate(now.getDate() - i); start.setHours(0,0,0,0);
+      const end = new Date(start); end.setDate(end.getDate() + 1);
+      const dayRides = rides.filter(r => new Date(r.createdAt) >= start && new Date(r.createdAt) < end);
+      daily.push({
+        date: start.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }),
+        total: dayRides.length,
+        completed: dayRides.filter(r => r.status === 'COMPLETED').length,
+      });
+    }
+
+    res.json({
+      success: true,
+      data: {
+        summary: { total: rides.length, completed, cancelled, avgPrice, convRate },
+        byHour,
+        byDay,
+        byVehicle: Object.entries(byVehicle).map(([type, count]) => ({ type, count })),
+        daily,
+      },
+    });
+  } catch (err) { next(err); }
+};
+
 // GET /admin/subscriptions
 const getSubscriptions = async (req, res, next) => {
   try {
@@ -575,4 +639,4 @@ const getSubscriptions = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-module.exports = { getDashboard, getDrivers, getRides, toggleDriver, approveDriver, hideReview, getRevenue, getReviews, getRevenueDetails, exportRidesCSV, exportRevenueCSV, getRecentActivity, getMapData, getSubscriptions };
+module.exports = { getDashboard, getDrivers, getRides, toggleDriver, approveDriver, hideReview, getRevenue, getReviews, getRevenueDetails, exportRidesCSV, exportRevenueCSV, getRecentActivity, getMapData, getSubscriptions, getAnalytics };
