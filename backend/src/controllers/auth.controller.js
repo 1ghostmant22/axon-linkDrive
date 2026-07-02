@@ -48,7 +48,7 @@ const register = async (req, res, next) => {
       where: { id: req.user.id },
       data: { name, email, role: safeRole }
     });
-    if (role === 'DRIVER') await prisma.wallet.create({ data: { userId: user.id } });
+    if (role === 'DRIVER') await prisma.wallet.upsert({ where: { userId: user.id }, update: {}, create: { userId: user.id } });
     res.json({ success: true, user });
   } catch (err) { next(err); }
 };
