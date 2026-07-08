@@ -9,7 +9,11 @@ function getStore(prefix) {
   if (!process.env.REDIS_URL) return undefined;
   if (!redisClient) {
     redisClient = new Redis(process.env.REDIS_URL, {
-      retryStrategy: (times) => Math.min(times * 200, 5000),
+      // Échoue immédiatement si Redis est indisponible (pas de retry infini)
+      maxRetriesPerRequest: 0,
+      retryStrategy: (times) => (times > 3 ? null : Math.min(times * 200, 1000)),
+      connectTimeout: 2000,
+      lazyConnect: false,
     });
     redisClient.on('error', () => {});
   }

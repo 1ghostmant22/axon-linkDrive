@@ -5,8 +5,8 @@ describe('Chatbot API', () => {
   let token;
 
   beforeAll(async () => {
-    const otp = await request(app).post('/api/v1/auth/send-otp').send({ phone: '+22790003001' });
-    const ver = await request(app).post('/api/v1/auth/verify-otp').send({ phone: '+22790003001', code: otp.body.devCode });
+    const otp = await request(app).post('/api/v1/auth/send-otp').send({ phone: '+22790006001' });
+    const ver = await request(app).post('/api/v1/auth/verify-otp').send({ phone: '+22790006001', code: otp.body.devCode });
     token = ver.body.token;
   });
 

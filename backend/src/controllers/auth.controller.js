@@ -29,16 +29,17 @@ const sendOtp = async (req, res, next) => {
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
     await prisma.otpCode.create({ data: { userId: user.id, code: hashOtp(code), expiresAt } });
 
-    if (process.env.NODE_ENV !== 'development') {
+    const isDevOrTest = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test';
+    if (!isDevOrTest) {
       await sendSms(phone, `Votre code Axon Link Drive: ${code}`);
     } else {
-      console.log(`[DEV] OTP pour ${phone}: ${code}`);
+      console.log(`[DEV/TEST] OTP pour ${phone}: ${code}`);
     }
 
     res.json({
       success: true,
       message: 'Code envoyé',
-      ...(process.env.NODE_ENV === 'development' && { devCode: code }),
+      ...(isDevOrTest && { devCode: code }),
     });
   } catch (err) { next(err); }
 };
