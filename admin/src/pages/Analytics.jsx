@@ -5,6 +5,7 @@ import {
   AreaChart, Area, Cell,
 } from 'recharts';
 import api from '../services/api';
+import ErrorState from '../components/ErrorState';
 
 const VEHICLE_COLORS = { MOTO: '#f59e0b', TRICYCLE: '#3b82f6', SEDAN: '#22c55e', SUV: '#8b5cf6', MINIVAN: '#E8593C' };
 
@@ -29,19 +30,24 @@ const KpiMini = ({ icon: Icon, label, value, color }) => (
 export default function Analytics() {
   const [data, setData]       = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError]     = useState(null);
 
   const fetchData = async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await api.get('/admin/analytics');
       setData(res.data);
+    } catch (e) {
+      setError(e?.message || 'Impossible de charger les analytics');
     } finally { setLoading(false); }
   };
 
   useEffect(() => { fetchData(); }, []);
 
   if (loading) return <div className="flex items-center justify-center h-64"><div className="loader" /></div>;
-  if (!data) return null;
+  if (error)   return <ErrorState message={error} onRetry={fetchData} />;
+  if (!data)   return null;
 
   const { summary, byHour, byDay, byVehicle, daily } = data;
   const peakHour = [...byHour].sort((a, b) => b.count - a.count)[0];
@@ -50,8 +56,8 @@ export default function Analytics() {
     <div className="p-6 max-w-[1400px] mx-auto animate-fade-in">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
-        <p className="text-fg-muted text-[13px]">30 derniers jours</p>
-        <button onClick={fetchData} className="flex items-center gap-2 px-3 py-2 rounded-xl border border-line text-fg-muted text-[12px] hover:text-fg">
+        <p className="text-fg-muted text-sm">30 derniers jours</p>
+        <button onClick={fetchData} className="flex items-center gap-2 px-3 py-2 rounded-xl border border-line text-fg-muted text-xs hover:text-fg">
           <RefreshCw size={13} /> Actualiser
         </button>
       </div>
@@ -67,8 +73,8 @@ export default function Analytics() {
       {/* Volume quotidien + Répartition par heure */}
       <div className="grid grid-cols-2 gap-4 mb-4">
         <div className="bg-surface-card border border-line rounded-2xl p-5">
-          <p className="text-fg font-semibold text-[14px] mb-1">Volume quotidien (14 jours)</p>
-          <p className="text-fg-muted text-[11px] mb-4">Courses totales vs complétées</p>
+          <p className="text-fg font-semibold text-sm mb-1">Volume quotidien (14 jours)</p>
+          <p className="text-fg-muted text-xs mb-4">Courses totales vs complétées</p>
           <ResponsiveContainer width="100%" height={220}>
             <AreaChart data={daily}>
               <defs>
@@ -93,10 +99,10 @@ export default function Analytics() {
 
         <div className="bg-surface-card border border-line rounded-2xl p-5">
           <div className="flex items-start justify-between mb-1">
-            <p className="text-fg font-semibold text-[14px]">Courses par heure</p>
-            {peakHour && <span className="text-[11px] bg-accent/10 text-accent px-2 py-0.5 rounded-full">Pic : {peakHour.hour}h</span>}
+            <p className="text-fg font-semibold text-sm">Courses par heure</p>
+            {peakHour && <span className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">Pic : {peakHour.hour}h</span>}
           </div>
-          <p className="text-fg-muted text-[11px] mb-4">Distribution sur 24h</p>
+          <p className="text-fg-muted text-xs mb-4">Distribution sur 24h</p>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={byHour}>
               <CartesianGrid strokeDasharray="3 3" stroke="#1e1e3a" />
@@ -116,7 +122,7 @@ export default function Analytics() {
       {/* Répartition par jour + par véhicule */}
       <div className="grid grid-cols-2 gap-4">
         <div className="bg-surface-card border border-line rounded-2xl p-5">
-          <p className="text-fg font-semibold text-[14px] mb-4">Courses par jour de la semaine</p>
+          <p className="text-fg font-semibold text-sm mb-4">Courses par jour de la semaine</p>
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={byDay}>
               <CartesianGrid strokeDasharray="3 3" stroke="#1e1e3a" />
@@ -129,7 +135,7 @@ export default function Analytics() {
         </div>
 
         <div className="bg-surface-card border border-line rounded-2xl p-5">
-          <p className="text-fg font-semibold text-[14px] mb-4">Répartition par type de véhicule</p>
+          <p className="text-fg font-semibold text-sm mb-4">Répartition par type de véhicule</p>
           {byVehicle.length === 0 ? (
             <div className="flex items-center justify-center h-40 text-fg-muted text-sm">Aucune donnée</div>
           ) : (
@@ -140,7 +146,7 @@ export default function Analytics() {
                 const color = VEHICLE_COLORS[type] || '#8A8A9A';
                 return (
                   <div key={type}>
-                    <div className="flex justify-between text-[12px] mb-1">
+                    <div className="flex justify-between text-xs mb-1">
                       <span className="text-fg font-medium">{type}</span>
                       <span className="text-fg-muted">{count} courses · {pct}%</span>
                     </div>

@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { View, Text, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import ScreenLayout from '../../components/ScreenLayout';
+import { f } from '../../theme/fonts';
 import apiClient from '../../api/client';
 
 const WELCOME = {
@@ -18,13 +19,13 @@ const BotBubble = ({ msg, onSuggestion }) => (
         width: 30, height: 30, borderRadius: 15, backgroundColor: '#E8593C20',
         alignItems: 'center', justifyContent: 'center', marginBottom: 4,
       }}>
-        <Text style={{ fontSize: 14 }}>🤖</Text>
+        <Text style={{ fontSize: f(14) }}>🤖</Text>
       </View>
       <View style={{
         backgroundColor: '#2D2D4E', borderRadius: 18, borderTopLeftRadius: 4,
         paddingHorizontal: 14, paddingVertical: 10, flex: 1,
       }}>
-        <Text style={{ color: 'white', fontSize: 14, lineHeight: 21 }}>{msg.text}</Text>
+        <Text style={{ color: 'white', fontSize: f(14), lineHeight: 21 }}>{msg.text}</Text>
       </View>
     </View>
     {msg.suggestions?.length > 0 && (
@@ -38,7 +39,7 @@ const BotBubble = ({ msg, onSuggestion }) => (
               borderRadius: 20, paddingHorizontal: 14, paddingVertical: 7,
             }}
           >
-            <Text style={{ color: '#E8593C', fontSize: 12, fontWeight: '500' }}>{s}</Text>
+            <Text style={{ color: '#E8593C', fontSize: f(12), fontWeight: '500' }}>{s}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -52,7 +53,7 @@ const UserBubble = ({ msg }) => (
       backgroundColor: '#E8593C', borderRadius: 18, borderTopRightRadius: 4,
       paddingHorizontal: 14, paddingVertical: 10,
     }}>
-      <Text style={{ color: 'white', fontSize: 14 }}>{msg.text}</Text>
+      <Text style={{ color: 'white', fontSize: f(14) }}>{msg.text}</Text>
     </View>
   </View>
 );
@@ -100,24 +101,24 @@ export default function ChatbotScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#1A1A2E' }} edges={['top']}>
+    <ScreenLayout navigation={navigation} title="Assistant IA" bgColor="#1A1A2E" noHeader={true}>
       {/* Header */}
       <View style={{
         flexDirection: 'row', alignItems: 'center', padding: 16,
         borderBottomWidth: 1, borderBottomColor: '#2D2D4E',
       }}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginRight: 14 }}>
-          <Text style={{ color: '#8A8A9A', fontSize: 22 }}>←</Text>
+          <Text style={{ color: '#8A8A9A', fontSize: f(22) }}>←</Text>
         </TouchableOpacity>
         <View style={{
           width: 36, height: 36, borderRadius: 18, backgroundColor: '#E8593C20',
           alignItems: 'center', justifyContent: 'center', marginRight: 12,
         }}>
-          <Text style={{ fontSize: 18 }}>🤖</Text>
+          <Text style={{ fontSize: f(18) }}>🤖</Text>
         </View>
         <View>
-          <Text style={{ color: 'white', fontWeight: '600', fontSize: 15 }}>Assistant Axon Link</Text>
-          <Text style={{ color: '#22C55E', fontSize: 11 }}>Toujours disponible</Text>
+          <Text style={{ color: 'white', fontWeight: '600', fontSize: f(15) }}>Assistant Axon Link</Text>
+          <Text style={{ color: '#22C55E', fontSize: f(11) }}>Toujours disponible</Text>
         </View>
       </View>
 
@@ -126,6 +127,7 @@ export default function ChatbotScreen({ navigation }) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <FlatList
+          style={{ flex: 1 }}
           ref={flatListRef}
           data={messages}
           keyExtractor={(item) => item.id}
@@ -143,7 +145,7 @@ export default function ChatbotScreen({ navigation }) {
           <View style={{ paddingHorizontal: 16, paddingBottom: 4 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: '#E8593C20', alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontSize: 14 }}>🤖</Text>
+                <Text style={{ fontSize: f(14) }}>🤖</Text>
               </View>
               <View style={{ backgroundColor: '#2D2D4E', borderRadius: 16, paddingHorizontal: 16, paddingVertical: 10 }}>
                 <ActivityIndicator size="small" color="#E8593C" />
@@ -160,7 +162,7 @@ export default function ChatbotScreen({ navigation }) {
           <TextInput
             style={{
               flex: 1, backgroundColor: '#2D2D4E', borderRadius: 24,
-              paddingHorizontal: 18, paddingVertical: 12, color: 'white', fontSize: 14,
+              paddingHorizontal: 18, paddingVertical: 12, color: 'white', fontSize: f(14),
             }}
             placeholder="Posez votre question..."
             placeholderTextColor="#8A8A9A"
@@ -178,10 +180,10 @@ export default function ChatbotScreen({ navigation }) {
               alignItems: 'center', justifyContent: 'center',
             }}
           >
-            <Text style={{ color: 'white', fontSize: 18 }}>➤</Text>
+            <Text style={{ color: 'white', fontSize: f(18) }}>➤</Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </ScreenLayout>
   );
 }

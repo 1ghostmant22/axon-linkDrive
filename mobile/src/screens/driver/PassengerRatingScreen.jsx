@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import {
   View, Text, TextInput, StyleSheet, TouchableOpacity, ScrollView,
-  ActivityIndicator, Alert,
+  ActivityIndicator, Alert, Platform,
 } from 'react-native';
+import ScreenLayout from '../../components/ScreenLayout';
+import { f } from '../../theme/fonts';
 import { Ionicons } from '@expo/vector-icons';
-import api from '../../services/api';
+import api from '../../api/client';
 
 const COLORS = { bg: '#0D0D1A', card: '#12121F', accent: '#E8593C', line: '#1E1E3A', fg: '#EEEEF5', muted: '#6B6B80' };
 
@@ -31,19 +33,20 @@ export default function PassengerRatingScreen({ route, navigation }) {
   const submit = async () => {
     setLoading(true);
     try {
-      await api.post('/reviews/passenger', { rideId, rating, comment: comment.trim(), tags });
+      await api.post('/reviews/passenger', { rideId, score: rating, comment: comment.trim(), tags });
       Alert.alert('Merci !', 'Votre évaluation a été soumise.', [
-        { text: 'OK', onPress: () => navigation.navigate('Home') },
+        { text: 'OK', onPress: () => navigation.navigate('DriverTabs') },
       ]);
     } catch (e) {
-      Alert.alert('Erreur', e?.response?.data?.error || 'Une erreur est survenue.');
+      Alert.alert('Erreur', e?.message || 'Une erreur est survenue.');
     } finally { setLoading(false); }
   };
 
-  const skip = () => navigation.navigate('Home');
+  const skip = () => navigation.navigate('DriverTabs');
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScreenLayout navigation={navigation} title="Évaluer le passager" bgColor="#0D0D1A">
+    <ScrollView style={Platform.OS !== 'web' ? { flex: 1 } : undefined} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <View style={styles.iconBg}>
           <Ionicons name="person" size={32} color={COLORS.accent} />
@@ -109,6 +112,7 @@ export default function PassengerRatingScreen({ route, navigation }) {
         <Text style={styles.skipText}>Passer</Text>
       </TouchableOpacity>
     </ScrollView>
+    </ScreenLayout>
   );
 }
 
@@ -117,20 +121,20 @@ const styles = StyleSheet.create({
   content:      { padding: 24, paddingBottom: 40 },
   header:       { alignItems: 'center', marginBottom: 28, marginTop: 16 },
   iconBg:       { width: 72, height: 72, borderRadius: 36, backgroundColor: `${COLORS.accent}20`, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
-  title:        { color: COLORS.fg, fontSize: 22, fontWeight: '700', marginBottom: 4 },
-  subtitle:     { color: COLORS.muted, fontSize: 14 },
+  title:        { color: COLORS.fg, fontSize: f(22), fontWeight: '700', marginBottom: 4 },
+  subtitle:     { color: COLORS.muted, fontSize: f(14) },
   starsRow:     { flexDirection: 'row', justifyContent: 'center', marginBottom: 8 },
-  ratingLabel:  { textAlign: 'center', color: COLORS.fg, fontSize: 13, marginBottom: 28, fontWeight: '600' },
-  sectionLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 10 },
+  ratingLabel:  { textAlign: 'center', color: COLORS.fg, fontSize: f(13), marginBottom: 28, fontWeight: '600' },
+  sectionLabel: { color: COLORS.muted, fontSize: f(12), fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 10 },
   tagsWrap:     { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 24 },
   tag:          { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: COLORS.line, backgroundColor: COLORS.card },
   tagSel:       { borderColor: COLORS.accent, backgroundColor: `${COLORS.accent}15` },
-  tagText:      { color: COLORS.muted, fontSize: 13 },
+  tagText:      { color: COLORS.muted, fontSize: f(13) },
   tagTextSel:   { color: COLORS.accent, fontWeight: '600' },
   textArea:     { backgroundColor: COLORS.card, borderRadius: 12, borderWidth: 1, borderColor: COLORS.line, padding: 14, marginBottom: 28, minHeight: 90 },
-  textInput:    { color: COLORS.fg, fontSize: 14, lineHeight: 20 },
+  textInput:    { color: COLORS.fg, fontSize: f(14), lineHeight: f(20) },
   submitBtn:    { backgroundColor: COLORS.accent, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginBottom: 12 },
-  submitText:   { color: '#fff', fontSize: 15, fontWeight: '700' },
+  submitText:   { color: '#fff', fontSize: f(15), fontWeight: '700' },
   skipBtn:      { alignItems: 'center', paddingVertical: 12 },
-  skipText:     { color: COLORS.muted, fontSize: 14 },
+  skipText:     { color: COLORS.muted, fontSize: f(14) },
 });

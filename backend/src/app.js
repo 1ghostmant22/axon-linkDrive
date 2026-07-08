@@ -5,13 +5,40 @@ const helmet = require('helmet');
 const routes = require('./routes');
 const { errorHandler } = require('./middlewares/errorHandler');
 const { sanitizeBody } = require('./middlewares/sanitize');
+const { apiLimiter } = require('./middlewares/rateLimiter');
 
 const app = express();
 
-app.use(helmet());
-app.use(cors({ origin: process.env.CLIENT_URL || '*', credentials: true }));
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc:  ["'self'"],
+      scriptSrc:   ["'self'"],
+      styleSrc:    ["'self'", "'unsafe-inline'"],
+      imgSrc:      ["'self'", 'data:', 'https://res.cloudinary.com'],
+      connectSrc:  ["'self'"],
+      fontSrc:     ["'self'"],
+      objectSrc:   ["'none'"],
+      frameSrc:    ["'none'"],
+    },
+  },
+  crossOriginEmbedderPolicy: false,
+}));
+
+const allowedOrigins = [
+  process.env.CLIENT_URL || 'http://localhost:8081',
+  process.env.ADMIN_URL  || 'http://localhost:5173',
+];
+app.use(cors({
+  origin: (origin, cb) =>
+    (!origin || allowedOrigins.includes(origin) ? cb(null, true) : cb(new Error('Not allowed by CORS'))),
+  credentials: true,
+}));
+
 app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(sanitizeBody);
+app.use(apiLimiter);
 
 app.use('/api/v1', routes);
 app.get('/health', (req, res) => res.json({ status: 'OK', service: 'Axon Link Drive API' }));

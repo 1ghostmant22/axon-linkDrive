@@ -185,4 +185,24 @@ const ratePassenger = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-module.exports = { createReview, getDriverReviews, getLeaderboard, ratePassenger, REVIEW_TAGS };
+/**
+ * GET /reviews/eligible/:driverId — Course éligible à noter pour ce passager
+ */
+const getEligibleRide = async (req, res, next) => {
+  try {
+    const { driverId } = req.params;
+    const ride = await prisma.ride.findFirst({
+      where: {
+        passengerId: req.user.id,
+        driverId,
+        status: 'COMPLETED',
+        review: null,
+      },
+      orderBy: { completedAt: 'desc' },
+      select: { id: true },
+    });
+    res.json({ success: true, data: ride ? { eligible: true, rideId: ride.id } : { eligible: false } });
+  } catch (err) { next(err); }
+};
+
+module.exports = { createReview, getDriverReviews, getLeaderboard, ratePassenger, getEligibleRide, REVIEW_TAGS };

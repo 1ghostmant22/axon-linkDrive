@@ -4,11 +4,12 @@ import api from '../services/api';
 import ErrorState from '../components/ErrorState';
 
 const CATEGORY_LABELS = {
-  general: 'Général',
-  pricing: 'Tarification',
-  rides:   'Courses',
-  wallet:  'Wallet',
-  safety:  'Sécurité',
+  general:         'Général',
+  pricing:         'Tarification',
+  rides:           'Courses',
+  wallet:          'Portefeuille',
+  safety:          'Sécurité',
+  vehicle_pricing: 'Tarification par véhicule',
 };
 
 export default function SettingsPage() {
@@ -23,9 +24,9 @@ export default function SettingsPage() {
     setLoading(true); setError(null);
     try {
       const res = await api.get('/admin/settings');
-      if (res.data.success) {
+      if (res.success) {
         const map = {};
-        for (const s of res.data.data.settings) map[s.key] = s;
+        for (const s of res.data.settings) map[s.key] = s;
         setSettings(map);
         setOriginal(JSON.parse(JSON.stringify(map)));
       }
@@ -72,16 +73,16 @@ export default function SettingsPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h2 className="text-fg text-xl font-bold">Paramètres</h2>
-          <p className="text-fg-muted text-[13px] mt-0.5">Configuration de l'application</p>
+          <p className="text-fg-muted text-sm mt-0.5">Configuration de l'application</p>
         </div>
         <div className="flex gap-3">
-          <button onClick={fetchData} className="flex items-center gap-2 px-4 py-2.5 bg-surface-card border border-line rounded-xl text-fg-muted text-[13px] hover:bg-white/[0.03] transition-colors">
+          <button onClick={fetchData} className="flex items-center gap-2 px-4 py-2.5 bg-surface-card border border-line rounded-xl text-fg-muted text-sm hover:bg-white/[0.03] transition-colors">
             <RefreshCw size={14} /> Réinitialiser
           </button>
           <button
             onClick={handleSave}
             disabled={!hasChanges || saving}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-[13px] font-semibold transition-all ${
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
               hasChanges ? 'bg-accent text-white hover:bg-accent/90' : 'bg-surface-card text-fg-muted border border-line cursor-not-allowed'
             }`}
           >
@@ -91,22 +92,22 @@ export default function SettingsPage() {
       </div>
 
       {success && (
-        <div className="bg-success/10 border border-success/20 text-success rounded-xl px-4 py-3 text-[13px] font-medium mb-6">
+        <div className="bg-success/10 border border-success/20 text-success rounded-xl px-4 py-3 text-sm font-medium mb-6">
           ✅ {success}
         </div>
       )}
 
       {Object.entries(grouped).map(([cat, items]) => (
         <div key={cat} className="bg-surface-card border border-line rounded-2xl p-6 mb-6">
-          <h3 className="text-fg font-semibold text-[15px] mb-4 flex items-center gap-2">
+          <h3 className="text-fg font-semibold text-base mb-4 flex items-center gap-2">
             {CATEGORY_LABELS[cat] || cat}
           </h3>
           <div className="space-y-4">
             {items.map(s => (
               <div key={s.key} className="flex items-center justify-between gap-4">
                 <div className="flex-1">
-                  <label className="text-fg text-[13px] font-medium">{s.label}</label>
-                  <p className="text-fg-muted text-[11px] mt-0.5">{s.key}</p>
+                  <label className="text-fg text-sm font-medium">{s.label}</label>
+                  <p className="text-fg-muted text-xs mt-0.5">{s.key}</p>
                 </div>
                 {s.value === 'true' || s.value === 'false' ? (
                   <button
@@ -120,7 +121,7 @@ export default function SettingsPage() {
                     type="text"
                     value={s.value}
                     onChange={(e) => handleChange(s.key, e.target.value)}
-                    className="bg-surface border border-line rounded-xl px-4 py-2.5 text-fg text-[13px] w-48 focus:border-accent/50 focus:outline-none transition-colors"
+                    className="bg-surface border border-line rounded-xl px-4 py-2.5 text-fg text-sm w-48 focus:border-accent/50 focus:outline-none transition-colors"
                   />
                 )}
               </div>

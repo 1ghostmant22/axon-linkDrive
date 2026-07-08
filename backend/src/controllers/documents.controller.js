@@ -1,20 +1,25 @@
 const { PrismaClient } = require('@prisma/client');
 const { sendPush } = require('../services/push.service');
+const { uploadImage } = require('../services/cloudinary.service');
 const prisma = new PrismaClient();
 
 const DOC_TYPES = ['LICENSE', 'INSURANCE', 'VEHICLE_REGISTRATION', 'ID_CARD'];
 
-// POST /documents — Soumettre un document
+// POST /documents — Soumettre un document (multipart/form-data avec champ "file")
 const uploadDocument = async (req, res, next) => {
   try {
-    const { type, fileUrl, expiresAt } = req.body;
-    if (!type || !fileUrl) return res.status(400).json({ success: false, message: 'Type et fichier requis' });
+    const { type, expiresAt } = req.body;
+    if (!type) return res.status(400).json({ success: false, message: 'Type requis' });
     if (!DOC_TYPES.includes(type)) return res.status(400).json({ success: false, message: `Type invalide. Valeurs: ${DOC_TYPES.join(', ')}` });
+    if (!req.file) return res.status(400).json({ success: false, message: 'Fichier requis (champ: file)' });
 
     const existing = await prisma.driverDocument.findFirst({
       where: { driverId: req.user.id, type, status: 'PENDING' },
     });
     if (existing) return res.status(400).json({ success: false, message: 'Un document de ce type est déjà en attente de vérification' });
+
+    const cloudResult = await uploadImage(req.file.buffer, `axonlink/documents/${req.user.id}`);
+    const fileUrl = cloudResult.secure_url;
 
     const doc = await prisma.driverDocument.create({
       data: {

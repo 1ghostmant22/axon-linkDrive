@@ -56,17 +56,22 @@ const acceptOffer = async (req, res, next) => {
     const offer = await prisma.offer.findUnique({ where: { id }, include: { ride: { select: { passengerId: true } } } });
     if (!offer) return res.status(404).json({ success: false, message: 'Offre non trouvee' });
     if (offer.ride.passengerId !== req.user.id) return res.status(403).json({ success: false, message: 'Seul le passager peut accepter une offre' });
-    const [updatedOffer, updatedRide] = await prisma.$transaction([
+    const [updatedOffer] = await prisma.$transaction([
       prisma.offer.update({ where: { id }, data: { status: 'ACCEPTED' } }),
       prisma.ride.update({ where: { id: offer.rideId }, data: { status: 'ACCEPTED', driverId: offer.driverId, finalPrice: offer.price } }),
       prisma.offer.updateMany({ where: { rideId: offer.rideId, id: { not: id }, status: { in: ['PENDING', 'COUNTER_OFFERED'] } }, data: { status: 'REJECTED' } })
     ]);
-    getIO().to(`ride:${offer.rideId}`).emit('ride:confirmed', { rideId: offer.rideId, offer: updatedOffer, ride: updatedRide });
-
-    // Push au chauffeur
-    sendPush(offer.driverId, '✅ Offre acceptée !', `Course confirmée à ${offer.price.toLocaleString()} FCFA`, { type: 'RIDE_CONFIRMED', rideId: offer.rideId });
-
-    res.json({ success: true, data: { offer: updatedOffer, ride: updatedRide } });
+    // Récupérer la course complète avec passager + chauffeur pour le socket
+    const fullRide = await prisma.ride.findUnique({
+      where: { id: offer.rideId },
+      include: {
+        passenger: { select: { id: true, name: true, phone: true, rating: true } },
+        driver:    { select: { id: true, name: true, phone: true, rating: true, vehicle: true } },
+      },
+    });
+    getIO().to(`ride:${offer.rideId}`).emit('ride:confirmed', { rideId: offer.rideId, offer: updatedOffer, ride: fullRide });
+    sendPush(offer.driverId, '✅ Course acceptée !', `${offer.price.toLocaleString()} FCFA — démarrez dès que le passager monte`, { type: 'RIDE_CONFIRMED', rideId: offer.rideId });
+    res.json({ success: true, data: { offer: updatedOffer, ride: fullRide } });
   } catch (err) { next(err); }
 };
 
@@ -74,13 +79,44 @@ const rejectOffer = async (req, res, next) => {
   try {
     const existing = await prisma.offer.findUnique({ where: { id: req.params.id }, include: { ride: { select: { passengerId: true } } } });
     if (!existing) return res.status(404).json({ success: false, message: 'Offre non trouvée' });
-    if (existing.ride.passengerId !== req.user.id) return res.status(403).json({ success: false, message: 'Seul le passager peut refuser une offre' });
+    // Passager rejette une offre, OU chauffeur rejette une contre-offre du passager
+    if (existing.ride.passengerId !== req.user.id && existing.driverId !== req.user.id)
+      return res.status(403).json({ success: false, message: 'Non autorisé' });
     const offer = await prisma.offer.update({ where: { id: req.params.id }, data: { status: 'REJECTED' } });
-    getIO().to(`user:${offer.driverId}`).emit('offer:rejected', { offerId: req.params.id });
-
-    sendPush(offer.driverId, '❌ Offre refusée', 'Le passager a décliné votre offre', { type: 'OFFER_REJECTED', rideId: offer.rideId });
-
+    if (existing.driverId === req.user.id) {
+      // Chauffeur rejette → notifier le passager via la ride room
+      getIO().to(`ride:${offer.rideId}`).emit('offer:driver-rejected', { offerId: req.params.id });
+    } else {
+      getIO().to(`user:${offer.driverId}`).emit('offer:rejected', { offerId: req.params.id });
+      sendPush(offer.driverId, '❌ Offre refusée', 'Le passager a décliné votre offre', { type: 'OFFER_REJECTED', rideId: offer.rideId });
+    }
     res.json({ success: true, data: offer });
+  } catch (err) { next(err); }
+};
+
+// Chauffeur accepte la contre-offre du passager
+const driverAcceptCounter = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const offer = await prisma.offer.findUnique({ where: { id }, include: { ride: true } });
+    if (!offer) return res.status(404).json({ success: false, message: 'Offre non trouvée' });
+    if (offer.driverId !== req.user.id) return res.status(403).json({ success: false, message: 'Non autorisé' });
+    if (offer.status !== 'COUNTER_OFFERED') return res.status(400).json({ success: false, message: 'Aucune contre-offre à accepter' });
+    const [updatedOffer] = await prisma.$transaction([
+      prisma.offer.update({ where: { id }, data: { status: 'ACCEPTED' } }),
+      prisma.ride.update({ where: { id: offer.rideId }, data: { status: 'ACCEPTED', driverId: offer.driverId, finalPrice: offer.price } }),
+      prisma.offer.updateMany({ where: { rideId: offer.rideId, id: { not: id }, status: { in: ['PENDING', 'COUNTER_OFFERED'] } }, data: { status: 'REJECTED' } }),
+    ]);
+    const fullRide = await prisma.ride.findUnique({
+      where: { id: offer.rideId },
+      include: {
+        passenger: { select: { id: true, name: true, phone: true, rating: true } },
+        driver:    { select: { id: true, name: true, phone: true, rating: true, vehicle: true } },
+      },
+    });
+    getIO().to(`ride:${offer.rideId}`).emit('ride:confirmed', { rideId: offer.rideId, offer: updatedOffer, ride: fullRide });
+    sendPush(offer.ride.passengerId, '✅ Course confirmée !', `Votre chauffeur est en route — ${offer.price.toLocaleString()} FCFA`, { type: 'RIDE_CONFIRMED', rideId: offer.rideId });
+    res.json({ success: true, data: { offer: updatedOffer, ride: fullRide } });
   } catch (err) { next(err); }
 };
 
@@ -95,4 +131,4 @@ const getRideOffers = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-module.exports = { makeOffer, counterOffer, acceptOffer, rejectOffer, getRideOffers };
+module.exports = { makeOffer, counterOffer, acceptOffer, rejectOffer, driverAcceptCounter, getRideOffers };

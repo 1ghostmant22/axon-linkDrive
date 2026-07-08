@@ -72,11 +72,11 @@ export default function DisputesPage() {
 
       {/* Table */}
       <div className="card overflow-hidden">
-        <table className="w-full text-[13px]">
+        <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line">
               {['Signalant', 'Type', 'Course', 'Statut', 'Date', ''].map(h => (
-                <th key={h} className="text-left px-4 py-3 text-fg-muted font-medium text-[12px] uppercase tracking-wider">{h}</th>
+                <th key={h} className="text-left px-4 py-3 text-fg-muted font-medium text-xs uppercase tracking-wider">{h}</th>
               ))}
             </tr>
           </thead>
@@ -94,17 +94,17 @@ export default function DisputesPage() {
                   <tr key={d.id} className="border-b border-line hover:bg-surface-hover transition-colors">
                     <td className="px-4 py-3">
                       <div className="font-medium text-fg">{d.reporter?.name || '—'}</div>
-                      <div className="text-fg-muted text-[11px]">{d.reporter?.role}</div>
+                      <div className="text-fg-muted text-xs">{d.reporter?.role}</div>
                     </td>
                     <td className="px-4 py-3">
                       <span className={`font-medium ${type.color}`}>{type.label}</span>
                     </td>
                     <td className="px-4 py-3 text-fg-muted max-w-[200px]">
                       <div className="truncate">{d.ride?.pickupAddress?.split(',')[0]} → {d.ride?.dropoffAddress?.split(',')[0]}</div>
-                      {d.ride?.finalPrice && <div className="text-[11px]">{d.ride.finalPrice.toLocaleString()} FCFA</div>}
+                      {d.ride?.finalPrice && <div className="text-xs">{d.ride.finalPrice.toLocaleString()} FCFA</div>}
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${badge.bg} ${badge.text} ${badge.border}`}>
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${badge.bg} ${badge.text} ${badge.border}`}>
                         {d.status === 'OPEN' && <AlertTriangle size={10} />}
                         {d.status === 'RESOLVED' && <CheckCircle size={10} />}
                         {d.status === 'DISMISSED' && <XCircle size={10} />}
@@ -112,7 +112,7 @@ export default function DisputesPage() {
                         {badge.label}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-fg-muted text-[12px]">
+                    <td className="px-4 py-3 text-fg-muted text-xs">
                       {new Date(d.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })}
                     </td>
                     <td className="px-4 py-3">
@@ -125,12 +125,12 @@ export default function DisputesPage() {
                     <tr key={`${d.id}-detail`} className="bg-surface-hover">
                       <td colSpan={6} className="px-6 py-4">
                         <div className="mb-3">
-                          <div className="text-fg-muted text-[11px] uppercase tracking-wider mb-1">Description</div>
+                          <div className="text-fg-muted text-xs uppercase tracking-wider mb-1">Description</div>
                           <div className="text-fg text-sm">{d.description}</div>
                         </div>
                         {d.resolution && (
                           <div className="mb-3">
-                            <div className="text-fg-muted text-[11px] uppercase tracking-wider mb-1">Résolution</div>
+                            <div className="text-fg-muted text-xs uppercase tracking-wider mb-1">Résolution</div>
                             <div className="text-success text-sm">{d.resolution}</div>
                           </div>
                         )}

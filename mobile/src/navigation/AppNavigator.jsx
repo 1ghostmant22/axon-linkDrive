@@ -10,6 +10,7 @@ import { useI18n } from '../i18n';
 
 // Auth Screens
 import LoginScreen from '../screens/auth/LoginScreen';
+import RegisterScreen from '../screens/auth/RegisterScreen';
 import ProfileSetupScreen from '../screens/auth/ProfileSetupScreen';
 import OnboardingScreen from '../screens/auth/OnboardingScreen';
 
@@ -44,9 +45,11 @@ import DisputeScreen from '../screens/shared/DisputeScreen';
 import NotificationsScreen from '../screens/shared/NotificationsScreen';
 import SavedAddressesScreen from '../screens/passenger/SavedAddressesScreen';
 import PassengerWalletScreen from '../screens/passenger/WalletScreen';
+import RidePaymentScreen from '../screens/passenger/RidePaymentScreen';
 import PerformanceScreen from '../screens/driver/PerformanceScreen';
 import BonusScreen from '../screens/driver/BonusScreen';
 import PassengerRatingScreen from '../screens/driver/PassengerRatingScreen';
+import RideDetailScreen from '../screens/shared/RideDetailScreen';
 
 const Stack = createStackNavigator();
 const Tab   = createBottomTabNavigator();
@@ -55,10 +58,10 @@ const Tab   = createBottomTabNavigator();
 function PassengerTabs() {
   return (
     <Tab.Navigator screenOptions={tabOptions}>
-      <Tab.Screen name="PassengerHome"  component={PassengerHomeScreen}  options={{ tabBarLabel: 'Accueil',    tabBarIcon: ({ color }) => <TabIcon emoji="🏠" color={color} /> }} />
-      <Tab.Screen name="Leaderboard"    component={LeaderboardScreen}    options={{ tabBarLabel: 'Chauffeurs', tabBarIcon: ({ color }) => <TabIcon emoji="🏆" color={color} /> }} />
-      <Tab.Screen name="History"        component={HistoryScreen}        options={{ tabBarLabel: 'Courses',   tabBarIcon: ({ color }) => <TabIcon emoji="🗂️" color={color} /> }} />
-      <Tab.Screen name="Profile"        component={ProfileScreen}        options={{ tabBarLabel: 'Profil',    tabBarIcon: ({ color }) => <TabIcon emoji="👤" color={color} /> }} />
+      <Tab.Screen name="PassengerHome"  component={PassengerHomeScreen}  options={{ tabBarLabel: 'Accueil',    tabBarIcon: ({ focused }) => <TabIcon emoji="🏠" focused={focused} /> }} />
+      <Tab.Screen name="Leaderboard"    component={LeaderboardScreen}    options={{ tabBarLabel: 'Chauffeurs', tabBarIcon: ({ focused }) => <TabIcon emoji="🏆" focused={focused} /> }} />
+      <Tab.Screen name="History"        component={HistoryScreen}        options={{ tabBarLabel: 'Courses',   tabBarIcon: ({ focused }) => <TabIcon emoji="🗂️" focused={focused} /> }} />
+      <Tab.Screen name="Profile"        component={ProfileScreen}        options={{ tabBarLabel: 'Profil',    tabBarIcon: ({ focused }) => <TabIcon emoji="👤" focused={focused} /> }} />
     </Tab.Navigator>
   );
 }
@@ -67,11 +70,11 @@ function PassengerTabs() {
 function DriverTabs() {
   return (
     <Tab.Navigator screenOptions={tabOptions}>
-      <Tab.Screen name="AvailableRides" component={AvailableRidesScreen} options={{ tabBarLabel: 'Courses',      tabBarIcon: ({ color }) => <TabIcon emoji="🚗" color={color} /> }} />
-      <Tab.Screen name="Subscription"   component={SubscriptionScreen}   options={{ tabBarLabel: 'Abonnement',  tabBarIcon: ({ color }) => <TabIcon emoji="💳" color={color} /> }} />
-      <Tab.Screen name="Leaderboard"    component={LeaderboardScreen}    options={{ tabBarLabel: 'Classement',  tabBarIcon: ({ color }) => <TabIcon emoji="🏆" color={color} /> }} />
-      <Tab.Screen name="History"        component={HistoryScreen}        options={{ tabBarLabel: 'Historique',  tabBarIcon: ({ color }) => <TabIcon emoji="🗂️" color={color} /> }} />
-      <Tab.Screen name="Profile"        component={ProfileScreen}        options={{ tabBarLabel: 'Profil',      tabBarIcon: ({ color }) => <TabIcon emoji="👤" color={color} /> }} />
+      <Tab.Screen name="AvailableRides" component={AvailableRidesScreen} options={{ tabBarLabel: 'Courses',     tabBarIcon: ({ focused }) => <TabIcon emoji="🚗" focused={focused} /> }} />
+      <Tab.Screen name="Subscription"   component={SubscriptionScreen}   options={{ tabBarLabel: 'Abonnement', tabBarIcon: ({ focused }) => <TabIcon emoji="💳" focused={focused} /> }} />
+      <Tab.Screen name="Leaderboard"    component={LeaderboardScreen}    options={{ tabBarLabel: 'Classement', tabBarIcon: ({ focused }) => <TabIcon emoji="🏆" focused={focused} /> }} />
+      <Tab.Screen name="History"        component={HistoryScreen}        options={{ tabBarLabel: 'Historique', tabBarIcon: ({ focused }) => <TabIcon emoji="🗂️" focused={focused} /> }} />
+      <Tab.Screen name="Profile"        component={ProfileScreen}        options={{ tabBarLabel: 'Profil',     tabBarIcon: ({ focused }) => <TabIcon emoji="👤" focused={focused} /> }} />
     </Tab.Navigator>
   );
 }
@@ -94,7 +97,7 @@ export default function AppNavigator({ navigationRef }) {
         const userData = await AsyncStorage.getItem('user_data');
         if (token && userData) {
           setUser(JSON.parse(userData));
-          await connectSocket();
+          connectSocket();
         }
       } catch {}
       finally { setBootstrapping(false); }
@@ -148,6 +151,7 @@ export default function AppNavigator({ navigationRef }) {
           // ── Auth flow ──
           <>
             <Stack.Screen name="Login"        component={LoginScreen} />
+            <Stack.Screen name="Register"     component={RegisterScreen} />
             <Stack.Screen name="ProfileSetup" component={ProfileSetupScreen} />
           </>
         ) : user?.role === 'DRIVER' ? (
@@ -173,6 +177,7 @@ export default function AppNavigator({ navigationRef }) {
             <Stack.Screen name="Dispute"            component={DisputeScreen} />
             <Stack.Screen name="Notifications"      component={NotificationsScreen} />
             <Stack.Screen name="PassengerRating"    component={PassengerRatingScreen} />
+            <Stack.Screen name="RideDetail"          component={RideDetailScreen} />
           </>
         ) : (
           // ── Passenger flow ──
@@ -193,8 +198,10 @@ export default function AppNavigator({ navigationRef }) {
             <Stack.Screen name="ScheduledRides"      component={ScheduledRidesScreen} />
             <Stack.Screen name="SavedAddresses"      component={SavedAddressesScreen} />
             <Stack.Screen name="PassengerWallet"     component={PassengerWalletScreen} />
+            <Stack.Screen name="RidePayment"          component={RidePaymentScreen} />
             <Stack.Screen name="Dispute"             component={DisputeScreen} />
             <Stack.Screen name="Notifications"       component={NotificationsScreen} />
+            <Stack.Screen name="RideDetail"          component={RideDetailScreen} />
           </>
         )}
       </Stack.Navigator>
@@ -203,21 +210,28 @@ export default function AppNavigator({ navigationRef }) {
 }
 
 // ── Helpers ───────────────────────────────────────────────────
-const TabIcon = ({ emoji, color }) => (
-  <Text style={{ fontSize: 20, opacity: color === '#E8593C' ? 1 : 0.5 }}>{emoji}</Text>
+const TabIcon = ({ emoji, focused }) => (
+  <View style={{
+    alignItems: 'center', justifyContent: 'center',
+    width: 44, height: 32,
+    backgroundColor: focused ? '#E8593C20' : 'transparent',
+    borderRadius: 20,
+  }}>
+    <Text style={{ fontSize: 22, opacity: focused ? 1 : 0.55 }}>{emoji}</Text>
+  </View>
 );
 
 const tabOptions = {
   headerShown: false,
   tabBarStyle: {
-    backgroundColor: '#1A1A2E',
-    borderTopColor:  '#2D2D4E',
-    borderTopWidth:  1,
-    paddingBottom:   8,
-    paddingTop:      6,
-    height:          60,
+    backgroundColor: '#0F0F1E',
+    borderTopColor:  '#1E1E3A',
+    borderTopWidth:  1.5,
+    paddingBottom:   10,
+    paddingTop:      8,
+    height:          78,
   },
   tabBarActiveTintColor:   '#E8593C',
-  tabBarInactiveTintColor: '#8A8A9A',
-  tabBarLabelStyle: { fontSize: 10, marginTop: 2 },
+  tabBarInactiveTintColor: '#6B6B80',
+  tabBarLabelStyle: { fontSize: 14, fontWeight: '700', marginTop: 2 },
 };

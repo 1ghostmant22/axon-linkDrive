@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(netstat -ano)",
+      "PowerShell(netsh advfirewall firewall show rule name=\"Expo Metro\" 2>&1)"
+    ]
+  }
+}

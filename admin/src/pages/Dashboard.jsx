@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Users, Car, CreditCard, Star, CheckCircle, XCircle, Clock, TrendingUp } from 'lucide-react';
+import { Users, Car, CreditCard, Star, CheckCircle, XCircle, Clock, TrendingUp, Activity } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
 import api from '../services/api';
 import ErrorState from '../components/ErrorState';
@@ -11,8 +11,8 @@ const KpiCard = ({ icon: Icon, label, value, sub, color }) => (
       <Icon size={18} style={{ color }} />
     </div>
     <p className="text-2xl font-bold text-fg tracking-tight">{value}</p>
-    <p className="text-[13px] text-fg-muted mt-1">{label}</p>
-    {sub && <p className="text-[11px] text-fg-muted mt-0.5">{sub}</p>}
+    <p className="text-sm text-fg-muted mt-1">{label}</p>
+    {sub && <p className="text-xs text-fg-muted mt-0.5">{sub}</p>}
   </div>
 );
 
@@ -23,7 +23,7 @@ const StatCard = ({ icon: Icon, value, label, color }) => (
     </div>
     <div>
       <p className="text-lg font-bold text-fg">{value}</p>
-      <p className="text-[11px] text-fg-muted">{label}</p>
+      <p className="text-xs text-fg-muted">{label}</p>
     </div>
   </div>
 );
@@ -79,8 +79,8 @@ export default function Dashboard() {
   return (
     <div className="p-6 max-w-[1400px] mx-auto animate-fade-in">
       <div className="flex items-center justify-between mb-6">
-        <p className="text-fg-muted text-[13px]">Vue d'ensemble de la plateforme</p>
-        <div className="flex items-center gap-2 text-[11px] text-fg-muted">
+        <p className="text-fg-muted text-sm">Vue d'ensemble de la plateforme</p>
+        <div className="flex items-center gap-2 text-xs text-fg-muted">
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-success"></span>
@@ -92,7 +92,7 @@ export default function Dashboard() {
       {/* Temps réel */}
       {realtime && (
         <div className="flex gap-3 mb-4">
-          <div className="flex items-center gap-2 px-4 py-2 bg-surface-card border border-success/20 rounded-xl text-[12px]">
+          <div className="flex items-center gap-2 px-4 py-2 bg-surface-card border border-success/20 rounded-xl text-xs">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-success"></span>
@@ -100,7 +100,7 @@ export default function Dashboard() {
             <span className="text-success font-semibold">{realtime.onlineDrivers}</span>
             <span className="text-fg-muted">chauffeurs en ligne</span>
           </div>
-          <div className="flex items-center gap-2 px-4 py-2 bg-surface-card border border-warning/20 rounded-xl text-[12px]">
+          <div className="flex items-center gap-2 px-4 py-2 bg-surface-card border border-warning/20 rounded-xl text-xs">
             <Clock size={12} className="text-warning" />
             <span className="text-warning font-semibold">{realtime.pendingRides}</span>
             <span className="text-fg-muted">courses en attente</span>
@@ -120,7 +120,7 @@ export default function Dashboard() {
       {/* Charts */}
       <div className="grid grid-cols-2 gap-4 mb-6">
         <div className="bg-surface-card border border-line rounded-2xl p-5">
-          <p className="text-fg font-semibold text-[14px] mb-4">Revenus abonnements</p>
+          <p className="text-fg font-semibold text-sm mb-4">Revenus abonnements</p>
           <ResponsiveContainer width="100%" height={220}>
             <AreaChart data={revenue}>
               <defs>
@@ -139,7 +139,7 @@ export default function Dashboard() {
         </div>
 
         <div className="bg-surface-card border border-line rounded-2xl p-5">
-          <p className="text-fg font-semibold text-[14px] mb-4">Nouveaux chauffeurs / mois</p>
+          <p className="text-fg font-semibold text-sm mb-4">Nouveaux chauffeurs / mois</p>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={revenue}>
               <CartesianGrid strokeDasharray="3 3" stroke="#1e1e3a" />
@@ -165,21 +165,21 @@ export default function Dashboard() {
         <div className="bg-surface-card border border-line rounded-2xl p-4">
           <div className="flex items-center gap-2 mb-3">
             <Activity size={15} className="text-accent" />
-            <p className="text-fg font-semibold text-[13px]">Activité récente</p>
+            <p className="text-fg font-semibold text-sm">Activité récente</p>
           </div>
           <div className="space-y-2.5 max-h-[200px] overflow-y-auto">
             {activity.length === 0 ? (
-              <p className="text-fg-muted text-[12px] text-center py-4">Aucune activité</p>
+              <p className="text-fg-muted text-xs text-center py-4">Aucune activité</p>
             ) : activity.map((evt, i) => {
               const emoji = evt.type === 'ride' ? '🚗' : evt.type === 'payment' ? '💳' : '⭐';
               const ago = Math.round((Date.now() - new Date(evt.time)) / 60000);
               const timeLabel = ago < 60 ? `${ago}min` : ago < 1440 ? `${Math.round(ago/60)}h` : `${Math.round(ago/1440)}j`;
               return (
                 <div key={i} className="flex items-start gap-2.5">
-                  <span className="text-[13px] mt-0.5 shrink-0">{emoji}</span>
+                  <span className="text-sm mt-0.5 shrink-0">{emoji}</span>
                   <div className="flex-1 min-w-0">
-                    <p className="text-fg text-[11px] leading-4 truncate">{evt.text}</p>
-                    <p className="text-fg-muted text-[10px]">il y a {timeLabel}</p>
+                    <p className="text-fg text-xs leading-4 truncate">{evt.text}</p>
+                    <p className="text-fg-muted text-xs">il y a {timeLabel}</p>
                   </div>
                 </div>
               );

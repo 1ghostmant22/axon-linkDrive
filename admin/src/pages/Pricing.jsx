@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Save, RotateCcw } from 'lucide-react';
 import api from '../services/api';
+import ErrorState from '../components/ErrorState';
 
 const VEHICLES = [
   { key: 'moto',     label: 'Moto',     emoji: '🏍️', color: 'text-orange-400' },
@@ -15,13 +16,18 @@ export default function Pricing() {
   const [loading, setLoading]   = useState(true);
   const [saving, setSaving]     = useState(false);
   const [saved, setSaved]       = useState(false);
+  const [error, setError]       = useState(null);
+  const [saveError, setSaveError] = useState(null);
 
   const fetchSettings = async () => {
+    setError(null);
     try {
       const res = await api.get('/admin/settings');
       const map = {};
       for (const s of res.data.settings) map[s.key] = s.value;
       setSettings(map);
+    } catch (e) {
+      setError(e?.message || 'Impossible de charger les paramètres');
     } finally { setLoading(false); }
   };
 
@@ -30,24 +36,27 @@ export default function Pricing() {
   const handleChange = (key, value) => {
     setSettings(prev => ({ ...prev, [key]: value }));
     setSaved(false);
+    setSaveError(null);
   };
 
   const handleSave = async () => {
     setSaving(true);
+    setSaveError(null);
     try {
       const updates = VEHICLES.flatMap(v => [
         { key: `price_${v.key}_base`,   value: parseInt(settings[`price_${v.key}_base`] || 0) },
         { key: `price_${v.key}_per_km`, value: parseInt(settings[`price_${v.key}_per_km`] || 0) },
       ]);
-      // Also save general pricing
       updates.push(
-        { key: 'min_budget', value: parseInt(settings.min_budget || 200) },
-        { key: 'max_budget', value: parseInt(settings.max_budget || 50000) },
+        { key: 'min_budget',      value: parseInt(settings.min_budget || 200) },
+        { key: 'max_budget',      value: parseInt(settings.max_budget || 50000) },
         { key: 'commission_rate', value: parseInt(settings.commission_rate || 0) },
       );
       await api.patch('/admin/settings', { settings: updates });
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
+    } catch (e) {
+      setSaveError(e?.message || 'Erreur lors de la sauvegarde');
     } finally { setSaving(false); }
   };
 
@@ -64,19 +73,23 @@ export default function Pricing() {
       <div className="loader" />
     </div>
   );
+  if (error) return <ErrorState message={error} onRetry={fetchSettings} />;
 
   return (
     <div className="p-6 max-w-4xl mx-auto animate-fade-in">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <p className="text-fg-muted text-[13px]">Tarifs par type de véhicule · Course courte (&lt;5km)</p>
+          <p className="text-fg-muted text-sm">Tarifs par type de véhicule · Course courte (&lt;5km)</p>
         </div>
-        <button onClick={handleSave} disabled={saving}
-          className="btn flex items-center gap-2 bg-accent text-white hover:bg-accent/90 disabled:opacity-60">
-          {saving ? <div className="loader !w-4 !h-4 border-white/30 border-t-white" /> : <Save size={15} />}
-          {saved ? 'Sauvegardé ✓' : 'Sauvegarder'}
-        </button>
+        <div className="flex items-center gap-3">
+          {saveError && <span className="text-danger text-xs">{saveError}</span>}
+          <button onClick={handleSave} disabled={saving}
+            className="btn flex items-center gap-2 bg-accent text-white hover:bg-accent/90 disabled:opacity-60">
+            {saving ? <div className="loader !w-4 !h-4 border-white/30 border-t-white" /> : <Save size={15} />}
+            {saved ? 'Sauvegardé ✓' : 'Sauvegarder'}
+          </button>
+        </div>
       </div>
 
       {/* General pricing */}
@@ -89,7 +102,7 @@ export default function Pricing() {
             { key: 'commission_rate',  label: 'Commission Axon Link (%)' },
           ].map(({ key, label }) => (
             <div key={key}>
-              <label className="text-fg-muted text-[11px] uppercase tracking-wider font-medium block mb-1.5">{label}</label>
+              <label className="text-fg-muted text-xs uppercase tracking-wider font-medium block mb-1.5">{label}</label>
               <input
                 type="number"
                 value={settings[key] || ''}
@@ -119,7 +132,7 @@ export default function Pricing() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-fg-muted text-[11px] uppercase tracking-wider font-medium block mb-1.5">
+                  <label className="text-fg-muted text-xs uppercase tracking-wider font-medium block mb-1.5">
                     Base (FCFA) — montant minimum
                   </label>
                   <div className="relative">
@@ -133,7 +146,7 @@ export default function Pricing() {
                   </div>
                 </div>
                 <div>
-                  <label className="text-fg-muted text-[11px] uppercase tracking-wider font-medium block mb-1.5">
+                  <label className="text-fg-muted text-xs uppercase tracking-wider font-medium block mb-1.5">
                     Par kilomètre (FCFA)
                   </label>
                   <div className="relative">
@@ -150,7 +163,7 @@ export default function Pricing() {
 
               {/* Visual preview bar */}
               <div className="mt-4 bg-surface rounded-xl p-3">
-                <div className="flex justify-between text-[11px] text-fg-muted mb-2">
+                <div className="flex justify-between text-xs text-fg-muted mb-2">
                   <span>1 km</span><span>3 km</span><span>5 km</span><span>10 km</span>
                 </div>
                 <div className="flex gap-1 h-2 rounded-full overflow-hidden bg-line">
@@ -167,7 +180,7 @@ export default function Pricing() {
                     );
                   })}
                 </div>
-                <div className="flex justify-between text-[10px] text-fg-muted/60 mt-1">
+                <div className="flex justify-between text-xs text-fg-muted/60 mt-1">
                   {[1, 3, 5, 10].map(km => {
                     const base = parseInt(settings[`price_${v.key}_base`] || 0);
                     const perKm = parseInt(settings[`price_${v.key}_per_km`] || 0);
@@ -181,7 +194,7 @@ export default function Pricing() {
       </div>
 
       {/* Tip */}
-      <div className="mt-6 bg-info/5 border border-info/20 rounded-xl p-4 text-fg-muted text-[12px]">
+      <div className="mt-6 bg-info/5 border border-info/20 rounded-xl p-4 text-fg-muted text-xs">
         💡 Ces tarifs servent de <strong className="text-fg">référence indicative</strong> affichée aux passagers lors de l'estimation de prix.
         Les chauffeurs négocient librement leur prix dans le processus de négociation.
       </div>

@@ -518,8 +518,8 @@ const getMapData = async (req, res, next) => {
         },
       }),
       prisma.user.findMany({
-        where: { role: 'DRIVER', isActive: true },
-        select: { id: true, name: true, rating: true, vehicle: true, totalTrips: true },
+        where: { role: 'DRIVER', isOnline: true },
+        select: { id: true, name: true, rating: true, vehicle: true, totalTrips: true, lastLat: true, lastLng: true, isOnline: true },
       }),
       prisma.ride.count({ where: { status: 'PENDING' } }),
     ]);
@@ -528,6 +528,89 @@ const getMapData = async (req, res, next) => {
       success: true,
       data: { activeRides, activeDrivers, pendingRides, timestamp: new Date() },
     });
+  } catch (err) { next(err); }
+};
+
+/**
+ * GET /admin/users — Liste tous les utilisateurs (passagers + chauffeurs + admins)
+ */
+const getUsers = async (req, res, next) => {
+  try {
+    const { role, search, page = 1, limit = 50 } = req.query;
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+
+    const where = {};
+    if (role && role !== 'all') where.role = role.toUpperCase();
+    if (search) {
+      where.OR = [
+        { name:  { contains: search, mode: 'insensitive' } },
+        { phone: { contains: search, mode: 'insensitive' } },
+        { email: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    const [users, total] = await Promise.all([
+      prisma.user.findMany({
+        where, skip, take: parseInt(limit),
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true, name: true, phone: true, email: true, role: true,
+          isActive: true, isVerified: true, isOnline: true,
+          rating: true, totalTrips: true, createdAt: true,
+          wallet: { select: { balance: true } },
+          vehicle: { select: { brand: true, model: true, type: true, plateNumber: true } },
+        },
+      }),
+      prisma.user.count({ where }),
+    ]);
+
+    res.json({ success: true, data: { users, total, page: parseInt(page), totalPages: Math.ceil(total / parseInt(limit)) } });
+  } catch (err) { next(err); }
+};
+
+/**
+ * PATCH /admin/users/:id/toggle — Activer/désactiver un utilisateur
+ */
+const toggleUser = async (req, res, next) => {
+  try {
+    const user = await prisma.user.findUnique({ where: { id: req.params.id } });
+    if (!user) return res.status(404).json({ success: false, message: 'Utilisateur non trouvé' });
+    const updated = await prisma.user.update({ where: { id: req.params.id }, data: { isActive: !user.isActive } });
+    res.json({ success: true, data: { isActive: updated.isActive } });
+  } catch (err) { next(err); }
+};
+
+/**
+ * POST /admin/dispatch — Créer une course admin directement
+ */
+const dispatchRide = async (req, res, next) => {
+  try {
+    const { passengerPhone, pickupAddress, dropoffAddress, pickupLat, pickupLng, dropoffLat, dropoffLng, budget, vehicleType } = req.body;
+
+    if (!passengerPhone || !pickupAddress || !dropoffAddress || !budget) {
+      return res.status(400).json({ success: false, message: 'Champs requis manquants' });
+    }
+
+    const passenger = await prisma.user.findUnique({ where: { phone: passengerPhone } });
+    if (!passenger) return res.status(404).json({ success: false, message: `Aucun utilisateur trouvé avec le numéro ${passengerPhone}` });
+
+    const ride = await prisma.ride.create({
+      data: {
+        passengerId:       passenger.id,
+        pickupAddress,
+        dropoffAddress,
+        pickupLat:         parseFloat(pickupLat)  || 13.5137,
+        pickupLng:         parseFloat(pickupLng)  || 2.1098,
+        dropoffLat:        parseFloat(dropoffLat) || 13.52,
+        dropoffLng:        parseFloat(dropoffLng) || 2.12,
+        passengerBudget:   parseFloat(budget),
+        vehicleTypeNeeded: vehicleType || 'SEDAN',
+        status:            'PENDING',
+      },
+      include: { passenger: { select: { name: true, phone: true } } },
+    });
+
+    res.json({ success: true, data: ride, message: `Course créée pour ${passenger.name}` });
   } catch (err) { next(err); }
 };
 
@@ -639,4 +722,4 @@ const getSubscriptions = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-module.exports = { getDashboard, getDrivers, getRides, toggleDriver, approveDriver, hideReview, getRevenue, getReviews, getRevenueDetails, exportRidesCSV, exportRevenueCSV, getRecentActivity, getMapData, getSubscriptions, getAnalytics };
+module.exports = { getDashboard, getDrivers, getRides, toggleDriver, approveDriver, hideReview, getRevenue, getReviews, getRevenueDetails, exportRidesCSV, exportRevenueCSV, getRecentActivity, getMapData, getSubscriptions, getAnalytics, getUsers, toggleUser, dispatchRide };

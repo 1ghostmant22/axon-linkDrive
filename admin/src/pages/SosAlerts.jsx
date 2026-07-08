@@ -21,7 +21,7 @@ export default function SosAlertsPage() {
     try {
       const params = filter !== 'all' ? `?status=${filter}` : '';
       const res = await api.get(`/admin/sos${params}`);
-      if (res.data.success) setAlerts(res.data.data.alerts);
+      if (res.success) setAlerts(res.data.alerts);
     } catch (err) { setError(err.message); }
     finally { setLoading(false); }
   };
@@ -52,9 +52,9 @@ export default function SosAlertsPage() {
               <span className="bg-danger text-white text-xs font-bold px-2.5 py-1 rounded-full animate-pulse">{activeCount}</span>
             )}
           </h2>
-          <p className="text-fg-muted text-[13px] mt-0.5">Alertes d'urgence déclenchées par les utilisateurs</p>
+          <p className="text-fg-muted text-sm mt-0.5">Alertes d'urgence déclenchées par les utilisateurs</p>
         </div>
-        <button onClick={fetchData} className="flex items-center gap-2 px-4 py-2.5 bg-surface-card border border-line rounded-xl text-fg-muted text-[13px] hover:bg-white/[0.03]">
+        <button onClick={fetchData} className="flex items-center gap-2 px-4 py-2.5 bg-surface-card border border-line rounded-xl text-fg-muted text-sm hover:bg-white/[0.03]">
           <RefreshCw size={14} /> Actualiser
         </button>
       </div>
@@ -68,7 +68,7 @@ export default function SosAlertsPage() {
           { key: 'FALSE_ALARM', label: 'Fausses alertes' },
         ].map(f => (
           <button key={f.key} onClick={() => setFilter(f.key)}
-            className={`px-4 py-2 rounded-xl text-[12px] font-medium transition-colors ${
+            className={`px-4 py-2 rounded-xl text-xs font-medium transition-colors ${
               filter === f.key ? 'bg-accent text-white' : 'bg-surface-card border border-line text-fg-muted hover:bg-white/[0.03]'
             }`}>
             {f.label}
@@ -81,7 +81,7 @@ export default function SosAlertsPage() {
       ) : alerts.length === 0 ? (
         <div className="text-center py-16">
           <p className="text-fg-muted text-3xl mb-3">🛡️</p>
-          <p className="text-fg-muted text-[14px]">Aucune alerte SOS</p>
+          <p className="text-fg-muted text-sm">Aucune alerte SOS</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -100,19 +100,19 @@ export default function SosAlertsPage() {
                     </div>
                     <div>
                       <div className="flex items-center gap-3 mb-1">
-                        <span className="text-fg font-semibold text-[14px]">{alert.user?.name || 'Inconnu'}</span>
-                        <span className={`${badge.bg} ${badge.text} ${badge.border} border text-[11px] font-medium px-2.5 py-0.5 rounded-full`}>
+                        <span className="text-fg font-semibold text-sm">{alert.user?.name || 'Inconnu'}</span>
+                        <span className={`${badge.bg} ${badge.text} ${badge.border} border text-xs font-medium px-2.5 py-0.5 rounded-full`}>
                           {badge.label}
                         </span>
                       </div>
-                      <p className="text-fg-muted text-[12px]">
+                      <p className="text-fg-muted text-xs">
                         {alert.user?.phone} · {alert.user?.role === 'DRIVER' ? 'Chauffeur' : 'Passager'}
                       </p>
-                      <p className="text-fg-muted text-[12px] mt-1">
+                      <p className="text-fg-muted text-xs mt-1">
                         📍 {alert.latitude?.toFixed(5)}, {alert.longitude?.toFixed(5)}
                         {alert.rideId && <span className="ml-2">· Course #{alert.rideId.slice(0, 8)}</span>}
                       </p>
-                      <p className="text-fg-muted text-[11px] mt-1">
+                      <p className="text-fg-muted text-xs mt-1">
                         {new Date(alert.createdAt).toLocaleString('fr-FR')}
                         {alert.resolvedAt && <span className="ml-2">· Résolu le {new Date(alert.resolvedAt).toLocaleString('fr-FR')}</span>}
                       </p>
@@ -124,14 +124,14 @@ export default function SosAlertsPage() {
                       <button
                         onClick={() => handleResolve(alert.id, 'RESOLVED')}
                         disabled={resolving === alert.id}
-                        className="flex items-center gap-1.5 px-3 py-2 bg-success/10 text-success border border-success/20 rounded-xl text-[12px] font-medium hover:bg-success/20 transition-colors"
+                        className="flex items-center gap-1.5 px-3 py-2 bg-success/10 text-success border border-success/20 rounded-xl text-xs font-medium hover:bg-success/20 transition-colors"
                       >
                         <CheckCircle size={14} /> Résolu
                       </button>
                       <button
                         onClick={() => handleResolve(alert.id, 'FALSE_ALARM')}
                         disabled={resolving === alert.id}
-                        className="flex items-center gap-1.5 px-3 py-2 bg-warning/10 text-warning border border-warning/20 rounded-xl text-[12px] font-medium hover:bg-warning/20 transition-colors"
+                        className="flex items-center gap-1.5 px-3 py-2 bg-warning/10 text-warning border border-warning/20 rounded-xl text-xs font-medium hover:bg-warning/20 transition-colors"
                       >
                         <XCircle size={14} /> Fausse alerte
                       </button>

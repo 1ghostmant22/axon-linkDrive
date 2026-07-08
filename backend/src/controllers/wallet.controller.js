@@ -1,5 +1,5 @@
 const { PrismaClient } = require('@prisma/client');
-const { initiateDisbursement, validateWebhookSignature } = require('../services/mynita.service');
+const { initiatePayment, initiateDisbursement, validateWebhookSignature } = require('../services/mynita.service');
 const { sendPush } = require('../services/push.service');
 const prisma = new PrismaClient();
 
@@ -207,8 +207,12 @@ const topupWallet = async (req, res, next) => {
   try {
     const { amount, phone } = req.body;
     if (!amount) return res.status(400).json({ success: false, message: 'Montant requis' });
-    if (amount < 100)  return res.status(400).json({ success: false, message: 'Minimum 100 FCFA' });
+    if (amount < 100)    return res.status(400).json({ success: false, message: 'Minimum 100 FCFA' });
     if (amount > 100000) return res.status(400).json({ success: false, message: 'Maximum 100 000 FCFA par recharge' });
+
+    const user = await prisma.user.findUnique({ where: { id: req.user.id }, select: { phone: true } });
+    const payPhone = phone || user?.phone;
+    if (!payPhone) return res.status(400).json({ success: false, message: 'Numéro de téléphone requis' });
 
     const orderId = `TU-${req.user.id.slice(0, 8)}-${Date.now()}`;
 
@@ -218,29 +222,81 @@ const topupWallet = async (req, res, next) => {
       create: { userId: req.user.id },
     });
 
-    await prisma.walletTransaction.create({
+    const tx = await prisma.walletTransaction.create({
       data: {
         walletId: wallet.id,
         amount,
         type: 'TOPUP_PENDING',
-        label: `Recharge ${amount.toLocaleString()} FCFA${phone ? ` depuis ${phone}` : ''} · Réf: ${orderId}`,
+        label: `Recharge ${amount.toLocaleString()} FCFA depuis ${payPhone} · Réf: ${orderId}`,
       },
     });
 
-    // En dev : créditer directement
-    if (process.env.NODE_ENV === 'development') {
-      await prisma.wallet.update({
-        where: { userId: req.user.id },
-        data: { balance: { increment: amount } },
-      });
-      await prisma.walletTransaction.updateMany({
-        where: { walletId: wallet.id, type: 'TOPUP_PENDING', label: { contains: orderId } },
-        data: { type: 'TOPUP' },
-      });
-      return res.json({ success: true, message: `${amount.toLocaleString()} FCFA crédités (mode dev)`, data: { amount, orderId } });
+    const result = await initiatePayment({
+      phone: payPhone,
+      amount,
+      orderId,
+      description: `Recharge Axon Link Drive #${req.user.id.slice(0, 8)}`,
+    });
+
+    if (!result.success) {
+      await prisma.walletTransaction.delete({ where: { id: tx.id } });
+      return res.status(502).json({ success: false, message: result.error || 'Erreur Mobile Money' });
     }
 
-    res.json({ success: true, message: 'Recharge initiée, vous recevrez une confirmation SMS', data: { orderId, amount } });
+    await prisma.walletTransaction.update({
+      where: { id: tx.id },
+      data: { label: `Recharge ${amount.toLocaleString()} FCFA depuis ${payPhone} · Réf: ${result.reference}` },
+    });
+
+    // En dev : créditer directement (MyNita simulé renvoie SUCCESS immédiat)
+    if (process.env.NODE_ENV === 'development') {
+      await prisma.wallet.update({ where: { userId: req.user.id }, data: { balance: { increment: amount } } });
+      await prisma.walletTransaction.update({ where: { id: tx.id }, data: { type: 'TOPUP' } });
+      return res.json({ success: true, message: `${amount.toLocaleString()} FCFA crédités`, data: { amount, reference: result.reference } });
+    }
+
+    res.json({
+      success: true,
+      message: 'Confirmez la recharge sur votre téléphone Mobile Money',
+      data: { orderId, amount, reference: result.reference },
+    });
+  } catch (err) { next(err); }
+};
+
+/**
+ * POST /wallet/topup/callback — Confirmation MyNita d'une recharge wallet
+ */
+const topupCallback = async (req, res, next) => {
+  try {
+    const { reference, status, order_id } = req.body;
+    const signature = req.headers['x-mynita-signature'];
+
+    if (process.env.NODE_ENV !== 'development' && !validateWebhookSignature(req.body, signature)) {
+      return res.status(401).json({ success: false, message: 'Signature invalide' });
+    }
+
+    const tx = await prisma.walletTransaction.findFirst({
+      where: { type: 'TOPUP_PENDING', label: { contains: order_id || reference } },
+      include: { wallet: true },
+    });
+    if (!tx) return res.status(404).json({ success: false, message: 'Transaction non trouvée' });
+
+    if (status === 'SUCCESS') {
+      await prisma.wallet.update({ where: { id: tx.walletId }, data: { balance: { increment: tx.amount } } });
+      await prisma.walletTransaction.update({
+        where: { id: tx.id },
+        data: { type: 'TOPUP', label: `Recharge ${tx.amount.toLocaleString()} FCFA · Réf: ${reference}` },
+      });
+      sendPush(tx.wallet.userId, '💰 Recharge confirmée !', `${tx.amount.toLocaleString()} FCFA crédité sur votre wallet`, { type: 'TOPUP_SUCCESS' });
+    } else {
+      await prisma.walletTransaction.update({
+        where: { id: tx.id },
+        data: { type: 'TOPUP_FAILED', label: `Recharge échouée · Réf: ${reference}` },
+      });
+      sendPush(tx.wallet.userId, '❌ Recharge échouée', 'La recharge n\'a pas abouti. Réessayez.', { type: 'TOPUP_FAILED' });
+    }
+
+    res.json({ success: true });
   } catch (err) { next(err); }
 };
 
@@ -257,4 +313,4 @@ const getBalance = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-module.exports = { getWallet, requestWithdrawal, withdrawalCallback, getEarnings, topupWallet, getBalance };
+module.exports = { getWallet, requestWithdrawal, withdrawalCallback, getEarnings, topupWallet, topupCallback, getBalance };

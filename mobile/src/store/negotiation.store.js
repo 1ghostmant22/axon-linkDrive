@@ -14,14 +14,9 @@ export const useNegotiationStore = create((set, get) => ({
     return res;
   },
 
-  receiveOffer: (offer) => set((state) => ({ offers: [...state.offers, offer] })),
-
   counterOffer: async (offerId, price) => {
+    // Le backend REST émet offer:countered au driver directement — pas besoin de socket client
     const res = await apiClient.post(`/offers/${offerId}/counter`, { price });
-    if (res.success) {
-      const offer = get().offers.find(o => o.id === offerId);
-      getSocket()?.emit('offer:counter', { offerId, rideId: get().currentRide?.id, driverId: offer?.driverId, price });
-    }
     return res;
   },
 
@@ -33,9 +28,19 @@ export const useNegotiationStore = create((set, get) => ({
 
   makeOffer: async (rideId, price, message) => {
     const res = await apiClient.post('/offers', { rideId, price, message });
-    if (res.success) getSocket()?.emit('offer:made', { rideId, offerId: res.data.id, price, message, round: res.data.round });
+    if (res.success) {
+      // Le backend REST émet déjà offer:received au passager — pas besoin de socket client
+      // En revanche le driver doit rejoindre la ride room pour recevoir ride:confirmed
+      getSocket()?.emit('ride:join', { rideId });
+    }
     return res;
   },
+
+  receiveOffer: (offer) => set((state) => {
+    // Dédupliquer par id pour éviter les doublons
+    if (state.offers.find(o => o.id === offer.id)) return state;
+    return { offers: [...state.offers, offer] };
+  }),
 
   reset: () => set({ currentRide: null, offers: [], activeOffer: null, isNegotiating: false }),
 }));

@@ -63,11 +63,15 @@ model User {
   name        String
   email       String?  @unique
   avatar      String?
+  password    String?
   role        UserRole @default(PASSENGER)
+  firebaseUid String?  @unique
   isVerified  Boolean  @default(false)
   isActive    Boolean  @default(true)
   isApproved  Boolean  @default(true)
   isOnline    Boolean  @default(false)
+  lastLat     Float?
+  lastLng     Float?
   rating      Float    @default(5.0)
   totalTrips  Int      @default(0)
   createdAt   DateTime @default(now())
@@ -108,6 +112,7 @@ model Vehicle {
   color       String
   photo       String?
   year        Int
+  licenseType String?
   isActive    Boolean     @default(true)
   createdAt   DateTime    @default(now())
 }
@@ -137,6 +142,9 @@ model Ride {
   ratings           Rating[]
   review            DriverReview? @relation("RideReview")
   messages          Message[]
+  platformFee       Int         @default(0)
+  paymentStatus     String      @default("UNPAID")
+  paymentReference  String?
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
 
@@ -204,6 +212,7 @@ model OtpCode {
   userId    String
   user      User     @relation(fields: [userId], references: [id])
   code      String
+  attempts  Int      @default(0)
   expiresAt DateTime
   used      Boolean  @default(false)
   createdAt DateTime @default(now())

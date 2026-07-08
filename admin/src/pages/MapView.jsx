@@ -65,12 +65,13 @@ function updateMap(data) {
   Object.values(rideMarkers).forEach(m => map.removeLayer(m));
   driverMarkers = {}; rideMarkers = {};
 
-  // Chauffeurs actifs
+  // Chauffeurs en ligne avec position GPS réelle
   data.activeDrivers.forEach(d => {
+    if (!d.lastLat || !d.lastLng) return; // ignorer si pas de position connue
     const el = document.createElement('div');
     el.className = 'driver-marker';
     el.innerHTML = '🚗';
-    const marker = L.marker([13.5137 + (Math.random()-0.5)*0.04, 2.1098 + (Math.random()-0.5)*0.04], {
+    const marker = L.marker([d.lastLat, d.lastLng], {
       icon: L.divIcon({ html: el.outerHTML, className: '', iconSize: [32,32], iconAnchor:[16,16] })
     });
     marker.bindPopup('<div class="ride-popup"><b>' + d.name + '</b><br>⭐ ' + d.rating + ' · ' + d.totalTrips + ' courses<br>' + (d.vehicle ? d.vehicle.type + ' ' + d.vehicle.brand : '') + '</div>');
@@ -185,10 +186,10 @@ window.addEventListener('message', e => {
                   </span>
                   <span className="text-fg-muted text-xs ml-auto">{r.finalPrice?.toLocaleString()} F</span>
                 </div>
-                <p className="text-fg text-[12px] font-medium mb-1 truncate">👤 {r.passenger?.name}</p>
-                <p className="text-fg-muted text-[11px] truncate">🚗 {r.driver?.name}</p>
-                <p className="text-fg-muted text-[11px] truncate mt-1">📍 {r.pickupAddress?.split(',')[0]}</p>
-                <p className="text-fg-muted text-[11px] truncate">🎯 {r.dropoffAddress?.split(',')[0]}</p>
+                <p className="text-fg text-xs font-medium mb-1 truncate">👤 {r.passenger?.name}</p>
+                <p className="text-fg-muted text-xs truncate">🚗 {r.driver?.name}</p>
+                <p className="text-fg-muted text-xs truncate mt-1">📍 {r.pickupAddress?.split(',')[0]}</p>
+                <p className="text-fg-muted text-xs truncate">🎯 {r.dropoffAddress?.split(',')[0]}</p>
               </div>
             ))
           )}

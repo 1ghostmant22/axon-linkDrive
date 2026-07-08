@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
-import { View, Text, TouchableOpacity, FlatList, Dimensions } from 'react-native';
+import { View, Text, TouchableOpacity, FlatList, Dimensions, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { f } from '../../theme/fonts';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const { width } = Dimensions.get('window');
@@ -55,17 +56,25 @@ export default function OnboardingScreen({ onComplete }) {
 
   const renderSlide = ({ item }) => (
     <View style={{ width, flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 40 }}>
-      <View style={{
-        width: 120, height: 120, borderRadius: 60,
-        backgroundColor: `${item.color}15`, alignItems: 'center', justifyContent: 'center',
-        marginBottom: 40, borderWidth: 2, borderColor: `${item.color}30`,
-      }}>
-        <Text style={{ fontSize: 56 }}>{item.emoji}</Text>
-      </View>
-      <Text style={{ color: 'white', fontSize: 28, fontWeight: 'bold', textAlign: 'center', lineHeight: 36, marginBottom: 16 }}>
+      {item.id === '1' ? (
+        <Image
+          source={require('../../assets/logo.png')}
+          style={{ width: 260, height: 130, marginBottom: 32 }}
+          resizeMode="contain"
+        />
+      ) : (
+        <View style={{
+          width: 120, height: 120, borderRadius: 60,
+          backgroundColor: `${item.color}15`, alignItems: 'center', justifyContent: 'center',
+          marginBottom: 40, borderWidth: 2, borderColor: `${item.color}30`,
+        }}>
+          <Text style={{ fontSize: f(56) }}>{item.emoji}</Text>
+        </View>
+      )}
+      <Text style={{ color: 'white', fontSize: f(28), fontWeight: 'bold', textAlign: 'center', lineHeight: 36, marginBottom: 16 }}>
         {item.title}
       </Text>
-      <Text style={{ color: '#8A8A9A', fontSize: 15, textAlign: 'center', lineHeight: 24 }}>
+      <Text style={{ color: '#8A8A9A', fontSize: f(15), textAlign: 'center', lineHeight: 24 }}>
         {item.desc}
       </Text>
     </View>
@@ -79,7 +88,7 @@ export default function OnboardingScreen({ onComplete }) {
           onPress={completeOnboarding}
           style={{ position: 'absolute', top: 16, right: 20, zIndex: 10, paddingHorizontal: 12, paddingVertical: 6 }}
         >
-          <Text style={{ color: '#8A8A9A', fontSize: 14 }}>Passer</Text>
+          <Text style={{ color: '#8A8A9A', fontSize: f(14) }}>Passer</Text>
         </TouchableOpacity>
 
         {/* Slides */}
@@ -123,7 +132,7 @@ export default function OnboardingScreen({ onComplete }) {
             paddingVertical: 18, alignItems: 'center',
           }}
         >
-          <Text style={{ color: 'white', fontSize: 17, fontWeight: 'bold' }}>
+          <Text style={{ color: 'white', fontSize: f(17), fontWeight: 'bold' }}>
             {currentIndex === SLIDES.length - 1 ? 'Commencer' : 'Suivant'}
           </Text>
         </TouchableOpacity>

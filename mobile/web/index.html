@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Axon Link Drive</title>
+    <style>
+      html, body {
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        background-color: #08080F;
+        /* Taille de base plus grande pour meilleure lisibilité */
+        font-size: 17px;
+      }
+      #root {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+      }
+      /* Fix scroll : gesture-handler injecte touch-action:none */
+      body * {
+        touch-action: pan-x pan-y !important;
+      }
+      /* Fix scroll : éléments avec overflow scroll */
+      [style*="overflow: scroll"],
+      [style*="overflow:scroll"] {
+        overflow-y: scroll !important;
+        overscroll-behavior: contain;
+      }
+      /* ── Lisibilité web : agrandir les textes React Native Web ── */
+      /* RN Web rend les textes en spans — on cible tous les spans/divs textuels */
+      div[role="text"], span {
+        letter-spacing: 0.01em;
+      }
+      /* TextInput */
+      input, textarea {
+        font-size: 16px !important;
+      }
+      /* Scrollbar fine et discrète */
+      ::-webkit-scrollbar { width: 4px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: #252540; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

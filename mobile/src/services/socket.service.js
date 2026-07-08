@@ -1,10 +1,9 @@
 import { io } from 'socket.io-client';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Constants from 'expo-constants';
+import { getDevSocketUrl } from '../utils/devHost';
 
-const DEV_URL = Constants.expoConfig?.extra?.socketUrl || 'http://192.168.1.100:5000';
 const PROD_URL = 'https://axonlink-drive-api.onrender.com';
-const SOCKET_URL = __DEV__ ? DEV_URL : PROD_URL;
+const SOCKET_URL = __DEV__ ? getDevSocketUrl(5000) : PROD_URL;
 
 let socket = null;
 let statusListeners = [];
@@ -19,33 +18,38 @@ export const connectSocket = async () => {
 
   if (socket?.connected) return socket;
 
+  let errorLogged = false;
+
   socket = io(SOCKET_URL, {
     auth: { token },
-    transports: ['websocket'],
+    transports: ['websocket', 'polling'],
     reconnection: true,
     reconnectionAttempts: Infinity,
-    reconnectionDelay: 2000,
-    reconnectionDelayMax: 10000,
-    timeout: 15000,
+    reconnectionDelay: 3000,
+    reconnectionDelayMax: 15000,
+    timeout: 20000,
   });
 
   socket.on('connect', () => {
-    console.log('[Socket] Connecté:', socket.id);
+    errorLogged = false;
+    if (__DEV__) console.log('[Socket] Connecté:', socket.id);
     notifyStatusChange(true);
   });
 
   socket.on('disconnect', (reason) => {
-    console.log('[Socket] Déconnecté:', reason);
+    if (__DEV__) console.log('[Socket] Déconnecté:', reason);
     notifyStatusChange(false);
   });
 
-  socket.on('reconnect', (attempt) => {
-    console.log('[Socket] Reconnecté après', attempt, 'tentatives');
+  socket.on('reconnect', () => {
     notifyStatusChange(true);
   });
 
   socket.on('connect_error', (err) => {
-    console.error('[Socket] Erreur connexion:', err.message);
+    if (__DEV__ && !errorLogged) {
+      console.warn('[Socket] Impossible de se connecter à', SOCKET_URL, '— vérifiez que le serveur tourne et que l\'IP est correcte.');
+      errorLogged = true;
+    }
     notifyStatusChange(false);
   });
 

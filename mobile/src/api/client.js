@@ -1,11 +1,11 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 import Toast from 'react-native-toast-message';
+import { getDevApiUrl } from '../utils/devHost';
 
-const DEV_API = Constants.expoConfig?.extra?.apiUrl || 'http://192.168.1.100:5000/api/v1';
 const PROD_API = 'https://axonlink-drive-api.onrender.com/api/v1';
-const API_BASE_URL = __DEV__ ? DEV_API : PROD_API;
+const API_BASE_URL = __DEV__ ? getDevApiUrl(5000) : PROD_API;
 
 const apiClient = axios.create({ baseURL: API_BASE_URL, timeout: 15000 });
 

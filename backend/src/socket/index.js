@@ -7,7 +7,10 @@ let io;
 
 const initSocket = (server) => {
   io = new Server(server, {
-    cors: { origin: process.env.CLIENT_URL, methods: ['GET', 'POST'] },
+    cors: {
+      origin: '*',
+      methods: ['GET', 'POST'],
+    },
     transports: ['websocket', 'polling']
   });
 
@@ -26,20 +29,24 @@ const initSocket = (server) => {
     socket.join(`user:${socket.userId}`);
 
     socket.on('driver:online', async ({ lat, lng }) => {
-      await prisma.user.update({ where: { id: socket.userId }, data: { isActive: true } });
       socket.driverLat = lat;
       socket.driverLng = lng;
+      await prisma.user.update({
+        where: { id: socket.userId },
+        data: { isOnline: true, lastLat: lat || null, lastLng: lng || null },
+      });
       socket.join('drivers:available');
     });
 
     socket.on('driver:offline', async () => {
-      await prisma.user.update({ where: { id: socket.userId }, data: { isActive: false } }).catch(() => {});
+      await prisma.user.update({ where: { id: socket.userId }, data: { isOnline: false } }).catch(() => {});
       socket.leave('drivers:available');
     });
 
     socket.on('driver:location', ({ lat, lng, rideId }) => {
       socket.driverLat = lat;
       socket.driverLng = lng;
+      prisma.user.update({ where: { id: socket.userId }, data: { lastLat: lat, lastLng: lng } }).catch(() => {});
       if (rideId) io.to(`ride:${rideId}`).emit('driver:position', { lat, lng, driverId: socket.userId });
     });
 
@@ -69,22 +76,6 @@ const initSocket = (server) => {
     });
 
     socket.on('ride:join', ({ rideId }) => socket.join(`ride:${rideId}`));
-
-    socket.on('offer:made', ({ rideId, offerId, price, message, round }) => {
-      io.to(`ride:${rideId}`).emit('offer:received', { offerId, driverId: socket.userId, price, message, round });
-    });
-
-    socket.on('offer:counter', ({ offerId, rideId, driverId, price }) => {
-      io.to(`user:${driverId}`).emit('offer:countered', { offerId, rideId, newPrice: price });
-    });
-
-    socket.on('offer:accepted', ({ offerId, rideId, driverId }) => {
-      io.to(`ride:${rideId}`).emit('ride:confirmed', { offerId, rideId });
-      io.to(`user:${driverId}`).emit('ride:confirmed', { offerId, rideId });
-      io.sockets.sockets.forEach((s) => {
-        if (s.userId === driverId) s.leave('drivers:available');
-      });
-    });
 
     socket.on('ride:started',   ({ rideId }) => io.to(`ride:${rideId}`).emit('ride:started',   { rideId }));
     socket.on('ride:completed', ({ rideId }) => io.to(`ride:${rideId}`).emit('ride:completed', { rideId }));

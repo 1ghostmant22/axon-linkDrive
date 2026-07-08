@@ -147,7 +147,7 @@ function CampaignCard({ c, onToggle }) {
     <div className={`card p-5 ${!c.isActive || expired ? 'opacity-60' : ''}`}>
       <div className="flex items-start justify-between mb-3">
         <div className="flex-1">
-          <div className="font-semibold text-fg text-[15px] mb-1">{c.title}</div>
+          <div className="font-semibold text-fg text-base mb-1">{c.title}</div>
           {c.description && <div className="text-fg-muted text-sm">{c.description}</div>}
         </div>
         <button onClick={() => onToggle(c.id)} className="ml-3 text-fg-muted hover:text-fg">
@@ -158,19 +158,19 @@ function CampaignCard({ c, onToggle }) {
       <div className="grid grid-cols-3 gap-3 mb-4">
         <div className="bg-surface rounded-lg p-3 text-center">
           <div className="text-accent font-bold text-lg">{c.targetTrips}</div>
-          <div className="text-fg-muted text-[10px]">courses</div>
+          <div className="text-fg-muted text-xs">courses</div>
         </div>
         <div className="bg-surface rounded-lg p-3 text-center">
           <div className="text-success font-bold text-lg">{c.bonusAmount.toLocaleString()}</div>
-          <div className="text-fg-muted text-[10px]">FCFA</div>
+          <div className="text-fg-muted text-xs">FCFA</div>
         </div>
         <div className="bg-surface rounded-lg p-3 text-center">
           <div className="text-info font-bold text-lg">{completed}</div>
-          <div className="text-fg-muted text-[10px]">complétés</div>
+          <div className="text-fg-muted text-xs">complétés</div>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 text-[11px] text-fg-muted">
+      <div className="flex items-center gap-2 text-xs text-fg-muted">
         <Users size={12} />
         <span>{participants} participants</span>
         <span className="mx-1">·</span>

@@ -5,6 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '../api/client';
 
 const NOTIF_KEY = 'axon_notifications';
+const IS_WEB = Platform.OS === 'web';
 
 async function logNotification(title, body, data) {
   try {
@@ -15,16 +16,18 @@ async function logNotification(title, body, data) {
   } catch {}
 }
 
-// Afficher les notifications en foreground
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
-});
+if (!IS_WEB) {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowAlert: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+}
 
 export async function registerForPushNotifications() {
+  if (IS_WEB) return null;
   try {
     const { status: existingStatus } = await Notifications.getPermissionsAsync();
     let finalStatus = existingStatus;
@@ -34,12 +37,8 @@ export async function registerForPushNotifications() {
       finalStatus = status;
     }
 
-    if (finalStatus !== 'granted') {
-      console.log('[Push] Permission refusée');
-      return null;
-    }
+    if (finalStatus !== 'granted') return null;
 
-    // Canal Android
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {
         name: 'Axon Link Drive',
@@ -50,39 +49,37 @@ export async function registerForPushNotifications() {
       });
     }
 
-    // Récupérer le projectId depuis la config Expo
-    const projectId = Constants.expoConfig?.extra?.eas?.projectId
+    const rawId = Constants.expoConfig?.extra?.eas?.projectId
       ?? Constants.easConfig?.projectId;
+    // Valider que c'est bien un UUID avant de l'utiliser
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const projectId = rawId && UUID_RE.test(rawId) ? rawId : undefined;
 
-    const tokenData = await Notifications.getExpoPushTokenAsync({
-      ...(projectId && { projectId }),
-    });
+    if (!projectId) return null;
 
-    // Enregistrer le token côté serveur
+    const tokenData = await Notifications.getExpoPushTokenAsync({ projectId });
     await apiClient.post('/push/register', { token: tokenData.data });
-    console.log('[Push] Token enregistré:', tokenData.data);
-
     return tokenData.data;
-  } catch (err) {
-    console.log('[Push] Erreur enregistrement:', err.message);
+  } catch {
     return null;
   }
 }
 
 export async function unregisterPushToken() {
+  if (IS_WEB) return;
   try {
-    const projectId = Constants.expoConfig?.extra?.eas?.projectId
+    const rawId = Constants.expoConfig?.extra?.eas?.projectId
       ?? Constants.easConfig?.projectId;
-    const tokenData = await Notifications.getExpoPushTokenAsync({
-      ...(projectId && { projectId }),
-    });
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const projectId = rawId && UUID_RE.test(rawId) ? rawId : undefined;
+    if (!projectId) return;
+    const tokenData = await Notifications.getExpoPushTokenAsync({ projectId });
     await apiClient.post('/push/remove', { token: tokenData.data });
-  } catch (err) {
-    console.log('[Push] Erreur désinscription:', err.message);
-  }
+  } catch {}
 }
 
 export function onNotificationReceived(callback) {
+  if (IS_WEB) return { remove: () => {} };
   return Notifications.addNotificationReceivedListener((notification) => {
     const { title, body, data } = notification.request.content;
     logNotification(title, body, data);
@@ -91,6 +88,7 @@ export function onNotificationReceived(callback) {
 }
 
 export function onNotificationTapped(callback) {
+  if (IS_WEB) return { remove: () => {} };
   return Notifications.addNotificationResponseReceivedListener((response) => {
     const data = response.notification.request.content.data;
     callback(data);

@@ -25,4 +25,5 @@ router.use('/addresses',     require('./addresses.routes'));
 router.use('/bonus',          require('./bonus.routes'));
 router.use('/driver-stats',   require('./driverStats.routes'));
 router.use('/announcements',  require('./announcements.routes'));
+router.use('/admin/license-detection', require('./licenseDetection.routes'));
 module.exports = router;

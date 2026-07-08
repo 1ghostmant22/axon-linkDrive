@@ -3,7 +3,8 @@ import {
   View, Text, FlatList, TouchableOpacity,
   RefreshControl, ActivityIndicator,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import ScreenLayout from '../../components/ScreenLayout';
+import { f } from '../../theme/fonts';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const NOTIF_STORAGE_KEY = 'axon_notifications';
@@ -63,19 +64,19 @@ export default function NotificationsScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#1A1A2E' }}>
+    <ScreenLayout navigation={navigation} title="Notifications" bgColor="#1A1A2E">
       {/* Header */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <TouchableOpacity onPress={() => navigation.goBack()}
             style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#2D2D4E', alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: 'white', fontSize: 18 }}>‹</Text>
+            <Text style={{ color: 'white', fontSize: f(18) }}>‹</Text>
           </TouchableOpacity>
-          <Text style={{ color: 'white', fontSize: 20, fontWeight: 'bold' }}>Notifications</Text>
+          <Text style={{ color: 'white', fontSize: f(20), fontWeight: 'bold' }}>Notifications</Text>
         </View>
         {notifications.length > 0 && (
           <TouchableOpacity onPress={clearAll}>
-            <Text style={{ color: '#E8593C', fontSize: 13 }}>Tout effacer</Text>
+            <Text style={{ color: '#E8593C', fontSize: f(13) }}>Tout effacer</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -84,6 +85,7 @@ export default function NotificationsScreen({ navigation }) {
         <ActivityIndicator color="#E8593C" style={{ marginTop: 60 }} />
       ) : (
         <FlatList
+          style={{ flex: 1 }}
           data={notifications}
           keyExtractor={item => item.id}
           contentContainerStyle={{ paddingHorizontal: 20 }}
@@ -92,28 +94,28 @@ export default function NotificationsScreen({ navigation }) {
             const cfg = TYPE_CONFIG[item.type] || { emoji: '🔔', color: '#8A8A9A' };
             return (
               <View style={{ backgroundColor: '#2D2D4E', borderRadius: 16, padding: 14, marginBottom: 10, flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-                <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: cfg.color + '20', alignItems: 'center', justifyContent: 'center', shrink: 0 }}>
-                  <Text style={{ fontSize: 20 }}>{cfg.emoji}</Text>
+                <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: cfg.color + '20', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <Text style={{ fontSize: f(20) }}>{cfg.emoji}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: 'white', fontWeight: '600', fontSize: 14, marginBottom: 3 }}>{item.title}</Text>
-                  {item.body ? <Text style={{ color: '#8A8A9A', fontSize: 13, lineHeight: 18 }}>{item.body}</Text> : null}
-                  <Text style={{ color: '#5A5A7A', fontSize: 11, marginTop: 6 }}>{timeAgo(item.receivedAt)}</Text>
+                  <Text style={{ color: 'white', fontWeight: '600', fontSize: f(14), marginBottom: 3 }}>{item.title}</Text>
+                  {item.body ? <Text style={{ color: '#8A8A9A', fontSize: f(13), lineHeight: 18 }}>{item.body}</Text> : null}
+                  <Text style={{ color: '#5A5A7A', fontSize: f(11), marginTop: 6 }}>{timeAgo(item.receivedAt)}</Text>
                 </View>
               </View>
             );
           }}
           ListEmptyComponent={
             <View style={{ alignItems: 'center', paddingTop: 80 }}>
-              <Text style={{ fontSize: 52, marginBottom: 16 }}>🔔</Text>
-              <Text style={{ color: 'white', fontSize: 16, fontWeight: '600', marginBottom: 8 }}>Aucune notification</Text>
-              <Text style={{ color: '#8A8A9A', textAlign: 'center', fontSize: 13 }}>
+              <Text style={{ fontSize: f(52), marginBottom: 16 }}>🔔</Text>
+              <Text style={{ color: 'white', fontSize: f(16), fontWeight: '600', marginBottom: 8 }}>Aucune notification</Text>
+              <Text style={{ color: '#8A8A9A', textAlign: 'center', fontSize: f(13) }}>
                 Vos notifications apparaîtront ici
               </Text>
             </View>
           }
         />
       )}
-    </SafeAreaView>
+    </ScreenLayout>
   );
 }

@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { View, Text, TouchableOpacity, Alert, AppState, Platform, Share, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import MapView, { Marker, Polyline } from 'react-native-maps';
+import ScreenLayout from '../../components/ScreenLayout';
+import { f } from '../../theme/fonts';
+import MapView, { Marker, Polyline } from '../../components/MapViewCompat';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import apiClient from '../../api/client';
@@ -33,8 +35,30 @@ TaskManager.defineTask(GPS_TASK, ({ data, error }) => {
 export default function RideInProgressScreen({ navigation, route }) {
   const { user }               = useAuthStore();
   const { currentRide, reset } = useNegotiationStore();
-  const ride                   = route.params?.ride || currentRide;
   const isDriver               = user?.role === 'DRIVER';
+
+  const [ride, setRide] = useState(route.params?.ride || currentRide || null);
+
+  // Chargement par rideId si pas de ride (ex. tap sur push notification)
+  useEffect(() => {
+    const rideIdParam = route.params?.rideId;
+    if (!ride && rideIdParam) {
+      apiClient.get(`/rides/${rideIdParam}`)
+        .then(res => { if (res.success) setRide(res.data); })
+        .catch(() => {});
+    }
+  }, []);
+
+  // Mettre à jour le statut quand la course est chargée en async
+  useEffect(() => {
+    if (ride?.status) setRideStatus(ride.status);
+  }, [ride?.status]);
+
+  // Rejoindre la ride room quand la course devient disponible (passager)
+  useEffect(() => {
+    if (!ride?.id || isDriver) return;
+    getSocket()?.emit('ride:join', { rideId: ride.id });
+  }, [ride?.id, isDriver]);
 
   const mapRef        = useRef(null);
   const watcherRef    = useRef(null);
@@ -49,6 +73,7 @@ export default function RideInProgressScreen({ navigation, route }) {
   const [routeInfo, setRouteInfo]       = useState(null);
   const [unreadChat, setUnreadChat]     = useState(0);
   const [eta, setEta]                   = useState(null);
+  const [isActioning, setIsActioning]   = useState(false);
 
   // Charger l'itinéraire OSRM au montage
   useEffect(() => {
@@ -161,10 +186,7 @@ export default function RideInProgressScreen({ navigation, route }) {
     socket.on('ride:completed', () => {
       setRideStatus('COMPLETED');
       if (!isDriver) {
-        Alert.alert('Course terminée !', 'Notez votre chauffeur.', [
-          { text: 'Évaluer', onPress: () => navigation.replace('Rating', { rideId: ride?.id, driverName: ride?.driver?.name, ride }) },
-          { text: 'Plus tard', style: 'cancel', onPress: () => { reset(); navigation.navigate('PassengerTabs'); } },
-        ]);
+        navigation.replace('RidePayment', { ride, rideId: ride?.id });
       }
     });
     return () => { socket.off('driver:position'); socket.off('ride:started'); socket.off('ride:completed'); socket.off('chat:message'); };
@@ -177,17 +199,22 @@ export default function RideInProgressScreen({ navigation, route }) {
   }, [isDriver]);
 
   const handleStartRide = async () => {
+    if (isActioning) return;
+    setIsActioning(true);
     try {
       await apiClient.patch(`/rides/${ride?.id}/start`);
       getSocket()?.emit('ride:started', { rideId: ride?.id });
       setRideStatus('STARTED');
     } catch (err) { Alert.alert('Erreur', err.message); }
+    finally { setIsActioning(false); }
   };
 
   const handleCompleteRide = () => {
+    if (isActioning) return;
     Alert.alert('Terminer la course ?', 'Confirmez pour clôturer le trajet.', [
       { text: 'Annuler', style: 'cancel' },
       { text: 'Oui, terminer', onPress: async () => {
+        setIsActioning(true);
         try {
           await apiClient.patch(`/rides/${ride?.id}/complete`);
           getSocket()?.emit('ride:completed', { rideId: ride?.id });
@@ -208,6 +235,7 @@ export default function RideInProgressScreen({ navigation, route }) {
             ]
           );
         } catch (err) { Alert.alert('Erreur', err.message); }
+        finally { setIsActioning(false); }
       }},
     ]);
   };
@@ -226,8 +254,20 @@ export default function RideInProgressScreen({ navigation, route }) {
   };
   const si = STATUS_INFO[rideStatus] || STATUS_INFO.ACCEPTED;
 
+  // Afficher un loader si la course se charge depuis l'API (tap push notif)
+  if (!ride) {
+    return (
+      <ScreenLayout navigation={navigation} title="Course en cours" bgColor="#1A1A2E">
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: '#E8593C', fontSize: 32, fontWeight: '900', marginBottom: 12 }}>AXON</Text>
+          <Text style={{ color: '#8A8A9A', fontSize: 14 }}>Chargement de la course…</Text>
+        </View>
+      </ScreenLayout>
+    );
+  }
+
   return (
-    <View style={{ flex: 1, backgroundColor: '#1A1A2E' }}>
+    <ScreenLayout navigation={navigation} title="Course en cours" bgColor="#1A1A2E" noHeader={true}>
       <MapView
         ref={mapRef}
         style={{ flex: 1 }}
@@ -240,14 +280,14 @@ export default function RideInProgressScreen({ navigation, route }) {
         {/* Départ */}
         <Marker coordinate={{ latitude: ride?.pickupLat || 13.5137, longitude: ride?.pickupLng || 2.1098 }} title="Départ">
           <View style={{ backgroundColor: '#E8593C', borderRadius: 20, padding: 8, borderWidth: 2, borderColor: 'white' }}>
-            <Text style={{ fontSize: 14 }}>📍</Text>
+            <Text style={{ fontSize: f(14) }}>📍</Text>
           </View>
         </Marker>
 
         {/* Arrivée */}
         <Marker coordinate={{ latitude: ride?.dropoffLat || 13.52, longitude: ride?.dropoffLng || 2.12 }} title="Arrivée">
           <View style={{ backgroundColor: '#27AE60', borderRadius: 20, padding: 8, borderWidth: 2, borderColor: 'white' }}>
-            <Text style={{ fontSize: 14 }}>🏁</Text>
+            <Text style={{ fontSize: f(14) }}>🏁</Text>
           </View>
         </Marker>
 
@@ -255,7 +295,7 @@ export default function RideInProgressScreen({ navigation, route }) {
         {!isDriver && driverPos && (
           <Marker coordinate={driverPos} title="Votre chauffeur" anchor={{ x: 0.5, y: 0.5 }}>
             <View style={{ backgroundColor: '#1A1A2E', borderRadius: 22, padding: 10, borderWidth: 2.5, borderColor: '#E8593C' }}>
-              <Text style={{ fontSize: 18 }}>🚗</Text>
+              <Text style={{ fontSize: f(18) }}>🚗</Text>
             </View>
           </Marker>
         )}
@@ -283,7 +323,7 @@ export default function RideInProgressScreen({ navigation, route }) {
       {/* Alerte GPS */}
       {gpsError && (
         <View style={{ position: 'absolute', top: 60, left: 20, right: 20, backgroundColor: '#E74C3C', borderRadius: 12, padding: 12 }}>
-          <Text style={{ color: 'white', textAlign: 'center', fontSize: 13 }}>⚠️ {gpsError}</Text>
+          <Text style={{ color: 'white', textAlign: 'center', fontSize: f(13) }}>⚠️ {gpsError}</Text>
         </View>
       )}
 
@@ -296,7 +336,7 @@ export default function RideInProgressScreen({ navigation, route }) {
             mapRef.current?.animateToRegion({ ...target, latitudeDelta: 0.015, longitudeDelta: 0.015 }, 500);
           }}
         >
-          <Text style={{ fontSize: 18 }}>🎯</Text>
+          <Text style={{ fontSize: f(18) }}>🎯</Text>
         </TouchableOpacity>
 
         {/* Bouton chat */}
@@ -310,7 +350,7 @@ export default function RideInProgressScreen({ navigation, route }) {
             });
           }}
         >
-          <Text style={{ fontSize: 18 }}>💬</Text>
+          <Text style={{ fontSize: f(18) }}>💬</Text>
           {unreadChat > 0 && (
             <View style={{
               position: 'absolute', top: -6, right: -6,
@@ -318,7 +358,7 @@ export default function RideInProgressScreen({ navigation, route }) {
               alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4,
               borderWidth: 2, borderColor: '#1A1A2E',
             }}>
-              <Text style={{ color: 'white', fontSize: 10, fontWeight: 'bold' }}>{unreadChat}</Text>
+              <Text style={{ color: 'white', fontSize: f(10), fontWeight: 'bold' }}>{unreadChat}</Text>
             </View>
           )}
         </TouchableOpacity>
@@ -336,7 +376,7 @@ export default function RideInProgressScreen({ navigation, route }) {
             } catch {}
           }}
         >
-          <Text style={{ fontSize: 18 }}>📤</Text>
+          <Text style={{ fontSize: f(18) }}>📤</Text>
         </TouchableOpacity>
 
         {/* Bouton appeler */}
@@ -348,7 +388,7 @@ export default function RideInProgressScreen({ navigation, route }) {
             else Alert.alert('Numéro indisponible');
           }}
         >
-          <Text style={{ fontSize: 18 }}>📞</Text>
+          <Text style={{ fontSize: f(18) }}>📞</Text>
         </TouchableOpacity>
 
         {/* Bouton SOS */}
@@ -379,7 +419,7 @@ export default function RideInProgressScreen({ navigation, route }) {
             );
           }}
         >
-          <Text style={{ fontSize: 16, fontWeight: 'bold', color: 'white' }}>SOS</Text>
+          <Text style={{ fontSize: f(16), fontWeight: 'bold', color: 'white' }}>SOS</Text>
         </TouchableOpacity>
       </View>
 
@@ -389,28 +429,28 @@ export default function RideInProgressScreen({ navigation, route }) {
           {/* Statut */}
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 14 }}>
             <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: si.color, marginRight: 8 }} />
-            <Text style={{ color: si.color, fontWeight: '600', fontSize: 14, flex: 1 }}>{si.label}</Text>
+            <Text style={{ color: si.color, fontWeight: '600', fontSize: f(14), flex: 1 }}>{si.label}</Text>
             {rideStatus === 'STARTED' && (
-              <Text style={{ color: '#8A8A9A', fontSize: 14 }}>⏱ {formatElapsed(elapsed)}</Text>
+              <Text style={{ color: '#8A8A9A', fontSize: f(14) }}>⏱ {formatElapsed(elapsed)}</Text>
             )}
           </View>
 
           {/* Infos course */}
           <View style={{ backgroundColor: '#2D2D4E', borderRadius: 16, padding: 16, marginBottom: 14 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-              <Text style={{ color: '#8A8A9A', fontSize: 12 }}>Prix négocié</Text>
-              <Text style={{ color: '#F5A623', fontSize: 22, fontWeight: 'bold' }}>
-                {ride?.finalPrice?.toLocaleString()} <Text style={{ fontSize: 13 }}>FCFA</Text>
+              <Text style={{ color: '#8A8A9A', fontSize: f(12) }}>Prix négocié</Text>
+              <Text style={{ color: '#F5A623', fontSize: f(22), fontWeight: 'bold' }}>
+                {ride?.finalPrice?.toLocaleString()} <Text style={{ fontSize: f(13) }}>FCFA</Text>
               </Text>
             </View>
             {routeInfo && (
               <View style={{ flexDirection: 'row', gap: 16, marginBottom: 10 }}>
-                <Text style={{ color: '#3B8BD4', fontSize: 13, fontWeight: '600' }}>📏 {routeInfo.distanceKm} km</Text>
-                <Text style={{ color: '#3B8BD4', fontSize: 13, fontWeight: '600' }}>⏱ ~{routeInfo.durationMin} min</Text>
+                <Text style={{ color: '#3B8BD4', fontSize: f(13), fontWeight: '600' }}>📏 {routeInfo.distanceKm} km</Text>
+                <Text style={{ color: '#3B8BD4', fontSize: f(13), fontWeight: '600' }}>⏱ ~{routeInfo.durationMin} min</Text>
               </View>
             )}
             <Text style={{ color: 'white', fontWeight: '500', marginBottom: 4 }} numberOfLines={1}>📍 {ride?.pickupAddress}</Text>
-            <Text style={{ color: '#8A8A9A', fontSize: 13 }} numberOfLines={1}>🎯 {ride?.dropoffAddress}</Text>
+            <Text style={{ color: '#8A8A9A', fontSize: f(13) }} numberOfLines={1}>🎯 {ride?.dropoffAddress}</Text>
           </View>
 
           {/* Interlocuteur — tap pour ouvrir le chat */}
@@ -418,29 +458,29 @@ export default function RideInProgressScreen({ navigation, route }) {
             onPress={() => navigation.navigate('Chat', { rideId: ride?.id, otherName: isDriver ? ride?.passenger?.name : ride?.driver?.name })}
             style={{ backgroundColor: '#2D2D4E', borderRadius: 16, padding: 14, marginBottom: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: '#E8593C20', alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: '#E8593C', fontWeight: 'bold', fontSize: 20 }}>
+              <Text style={{ color: '#E8593C', fontWeight: 'bold', fontSize: f(20) }}>
                 {(isDriver ? ride?.passenger?.name : ride?.driver?.name)?.[0]?.toUpperCase() || '?'}
               </Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: 'white', fontWeight: '600', fontSize: 15 }}>
+              <Text style={{ color: 'white', fontWeight: '600', fontSize: f(15) }}>
                 {isDriver ? ride?.passenger?.name : ride?.driver?.name}
               </Text>
-              <Text style={{ color: '#8A8A9A', fontSize: 12, marginTop: 2 }}>
+              <Text style={{ color: '#8A8A9A', fontSize: f(12), marginTop: 2 }}>
                 ⭐ {(isDriver ? ride?.passenger?.rating : ride?.driver?.rating)?.toFixed(1)}
                 {!isDriver && ride?.driver?.vehicle ? ` · ${ride.driver.vehicle.type} ${ride.driver.vehicle.brand}` : ''}
               </Text>
             </View>
-            <Text style={{ color: '#E8593C', fontSize: 20 }}>💬</Text>
+            <Text style={{ color: '#E8593C', fontSize: f(20) }}>💬</Text>
           </TouchableOpacity>
 
           {/* Annuler — dispo pour les deux parties quand ACCEPTED */}
           {rideStatus === 'ACCEPTED' && (
             <View style={{ flexDirection: 'row', gap: 10, marginBottom: isDriver ? 10 : 0 }}>
               {isDriver && (
-                <TouchableOpacity onPress={handleStartRide}
-                  style={{ flex: 2, backgroundColor: '#27AE60', borderRadius: 18, paddingVertical: 16, alignItems: 'center' }}>
-                  <Text style={{ color: 'white', fontSize: 16, fontWeight: 'bold' }}>🚀 Démarrer</Text>
+                <TouchableOpacity onPress={handleStartRide} disabled={isActioning}
+                  style={{ flex: 2, backgroundColor: '#27AE60', borderRadius: 18, paddingVertical: 16, alignItems: 'center', opacity: isActioning ? 0.6 : 1 }}>
+                  <Text style={{ color: 'white', fontSize: f(16), fontWeight: 'bold' }}>🚀 Démarrer</Text>
                 </TouchableOpacity>
               )}
               <TouchableOpacity
@@ -463,18 +503,18 @@ export default function RideInProgressScreen({ navigation, route }) {
                   paddingVertical: 16, alignItems: 'center', borderWidth: 1, borderColor: '#E74C3C30',
                 }}
               >
-                <Text style={{ color: '#E74C3C', fontSize: 14, fontWeight: 'bold' }}>✕ Annuler</Text>
+                <Text style={{ color: '#E74C3C', fontSize: f(14), fontWeight: 'bold' }}>✕ Annuler</Text>
               </TouchableOpacity>
             </View>
           )}
           {isDriver && rideStatus === 'STARTED' && (
-            <TouchableOpacity onPress={handleCompleteRide}
-              style={{ backgroundColor: '#E8593C', borderRadius: 18, paddingVertical: 16, alignItems: 'center' }}>
-              <Text style={{ color: 'white', fontSize: 17, fontWeight: 'bold' }}>🏁 Terminer la course</Text>
+            <TouchableOpacity onPress={handleCompleteRide} disabled={isActioning}
+              style={{ backgroundColor: '#E8593C', borderRadius: 18, paddingVertical: 16, alignItems: 'center', opacity: isActioning ? 0.6 : 1 }}>
+              <Text style={{ color: 'white', fontSize: f(17), fontWeight: 'bold' }}>🏁 Terminer la course</Text>
             </TouchableOpacity>
           )}
         </View>
       </SafeAreaView>
-    </View>
+    </ScreenLayout>
   );
 }

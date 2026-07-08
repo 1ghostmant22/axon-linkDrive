@@ -1,6 +1,7 @@
 const { PrismaClient } = require('@prisma/client');
 const { sendPush } = require('../services/push.service');
 const { updateProgress } = require('./bonus.controller');
+const { validateWebhookSignature } = require('../services/mynita.service');
 const prisma = new PrismaClient();
 
 const BUDGET_MIN = 200;   // FCFA
@@ -89,8 +90,19 @@ const getRide = async (req, res, next) => {
 
 const getNearbyRides = async (req, res, next) => {
   try {
-    const rides = await prisma.ride.findMany({ where: { status: 'PENDING' }, orderBy: { createdAt: 'desc' }, take: 20 });
-    res.json({ success: true, data: rides });
+    const { lat, lng, radius = 30 } = req.query;
+    const rides = await prisma.ride.findMany({ where: { status: 'PENDING' }, orderBy: { createdAt: 'desc' }, take: 100 });
+
+    if (!lat || !lng) return res.json({ success: true, data: rides.slice(0, 20) });
+
+    const nearby = rides
+      .map(r => ({ ...r, _dist: haversineKm(+lat, +lng, r.pickupLat, r.pickupLng) }))
+      .filter(r => r._dist <= +radius)
+      .sort((a, b) => a._dist - b._dist)
+      .slice(0, 20)
+      .map(({ _dist, ...r }) => r);
+
+    res.json({ success: true, data: nearby });
   } catch (err) { next(err); }
 };
 
@@ -137,25 +149,61 @@ const completeRide = async (req, res, next) => {
 
     const ride = await prisma.ride.update({ where: { id: req.params.id }, data: { status: 'COMPLETED', completedAt: new Date() } });
     await prisma.user.update({ where: { id: req.user.id }, data: { totalTrips: { increment: 1 } } });
+
+    let driverNet = ride.finalPrice || 0;
+    let platformFee = 0;
+
     if (ride.driverId) {
       await prisma.user.update({ where: { id: ride.driverId }, data: { totalTrips: { increment: 1 } } });
       if (ride.finalPrice) {
+        const commissionSetting = await prisma.appSetting.findFirst({ where: { key: 'commission_rate' } });
+        const commissionRate = parseFloat(commissionSetting?.value || '0');
+        platformFee = Math.round(ride.finalPrice * commissionRate / 100);
+        driverNet = ride.finalPrice - platformFee;
+
         const wallet = await prisma.wallet.findUnique({ where: { userId: ride.driverId } });
         if (wallet) {
-          await prisma.wallet.update({ where: { userId: ride.driverId }, data: { balance: { increment: ride.finalPrice }, totalEarned: { increment: ride.finalPrice } } });
-          await prisma.walletTransaction.create({ data: { walletId: wallet.id, amount: ride.finalPrice, type: 'CREDIT', label: `Course #${ride.id.slice(0, 8)}` } });
+          await prisma.wallet.update({
+            where: { userId: ride.driverId },
+            data: { balance: { increment: driverNet }, totalEarned: { increment: driverNet } },
+          });
+          await prisma.walletTransaction.create({
+            data: {
+              walletId: wallet.id,
+              amount: driverNet,
+              type: 'CREDIT',
+              label: `Course #${ride.id.slice(0, 8)}${platformFee > 0 ? ` (net, commission ${commissionRate}%)` : ''}`,
+            },
+          });
+          if (platformFee > 0) {
+            await prisma.ride.update({ where: { id: ride.id }, data: { platformFee } });
+          }
         }
       }
     }
 
-    // Push aux deux parties
     sendPush(ride.passengerId, '✅ Course terminée !', `Montant : ${ride.finalPrice?.toLocaleString() || '—'} FCFA · N'oubliez pas de noter votre chauffeur`, { type: 'RIDE_COMPLETED', rideId: ride.id });
     if (ride.driverId) {
-      sendPush(ride.driverId, '✅ Course terminée !', `${ride.finalPrice?.toLocaleString() || '—'} FCFA crédité sur votre wallet`, { type: 'RIDE_COMPLETED', rideId: ride.id });
+      sendPush(ride.driverId, '✅ Course terminée !', `${driverNet.toLocaleString()} FCFA net crédité sur votre wallet`, { type: 'RIDE_COMPLETED', rideId: ride.id });
       updateProgress(ride.driverId);
     }
 
     res.json({ success: true, data: ride });
+  } catch (err) { next(err); }
+};
+
+// GET /rides/active-driver — course en cours pour le chauffeur (ACCEPTED ou STARTED)
+const getActiveDriverRide = async (req, res, next) => {
+  try {
+    const ride = await prisma.ride.findFirst({
+      where: { driverId: req.user.id, status: { in: ['ACCEPTED', 'STARTED'] } },
+      include: {
+        passenger: { select: { id: true, name: true, phone: true, rating: true } },
+        driver:    { select: { id: true, name: true, phone: true, rating: true, vehicle: true } },
+      },
+      orderBy: { updatedAt: 'desc' },
+    });
+    res.json({ success: true, data: ride || null });
   } catch (err) { next(err); }
 };
 
@@ -190,4 +238,121 @@ const getMyDriverRides = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-module.exports = { createRide, getRide, getNearbyRides, cancelRide, startRide, completeRide, getMyRides, getMyDriverRides, estimateRide };
+// POST /rides/:id/pay — Passager paye la course (wallet | mobile_money | cash)
+const payRide = async (req, res, next) => {
+  try {
+    const { method, operator } = req.body;
+    if (!['wallet', 'mobile_money', 'cash'].includes(method)) {
+      return res.status(400).json({ success: false, message: 'Méthode invalide : wallet | mobile_money | cash' });
+    }
+
+    const ride = await prisma.ride.findUnique({
+      where: { id: req.params.id },
+      include: { passenger: { select: { id: true, phone: true, name: true } } },
+    });
+    if (!ride) return res.status(404).json({ success: false, message: 'Course non trouvée' });
+    if (ride.passengerId !== req.user.id)
+      return res.status(403).json({ success: false, message: 'Accès refusé' });
+    if (ride.status !== 'COMPLETED')
+      return res.status(400).json({ success: false, message: 'La course doit être terminée pour payer' });
+
+    const amount = ride.finalPrice;
+    if (!amount) return res.status(400).json({ success: false, message: 'Montant de la course non défini' });
+
+    if (method === 'wallet') {
+      const wallet = await prisma.wallet.findUnique({ where: { userId: req.user.id } });
+      if (!wallet) return res.status(404).json({ success: false, message: 'Portefeuille non trouvé' });
+      if (wallet.balance < amount)
+        return res.status(400).json({ success: false, message: 'Solde insuffisant' });
+
+      await prisma.wallet.update({ where: { userId: req.user.id }, data: { balance: { decrement: amount } } });
+      await prisma.walletTransaction.create({
+        data: {
+          walletId: wallet.id,
+          amount: -amount,
+          type: 'DEBIT',
+          label: `Paiement course #${ride.id.slice(0, 8)} — ${ride.pickupAddress?.split(',')[0] || 'trajet'}`,
+        },
+      });
+      await prisma.ride.update({ where: { id: req.params.id }, data: { paymentStatus: 'PAID' } });
+
+      return res.json({ success: true, message: `${amount.toLocaleString()} FCFA débités de votre portefeuille`, data: { method: 'wallet', amount } });
+    }
+
+    if (method === 'mobile_money') {
+      const { initiatePayment } = require('../services/mynita.service');
+      const phone = ride.passenger?.phone;
+      const orderId = `RIDE-${ride.id.slice(0, 8)}-${Date.now()}`;
+
+      const result = await initiatePayment({
+        phone,
+        amount,
+        orderId,
+        description: `Axon Link Drive — Course #${ride.id.slice(0, 8)}`,
+      });
+
+      if (!result.success) {
+        return res.status(502).json({ success: false, message: result.error || 'Erreur Mobile Money' });
+      }
+
+      await prisma.ride.update({
+        where: { id: req.params.id },
+        data: { paymentStatus: 'MM_PENDING', paymentReference: orderId },
+      });
+
+      // En développement, marquer directement comme payé
+      if (process.env.NODE_ENV === 'development') {
+        await prisma.ride.update({ where: { id: req.params.id }, data: { paymentStatus: 'PAID' } });
+      }
+
+      return res.json({
+        success: true,
+        message: 'Notification envoyée sur votre téléphone. Confirmez le paiement.',
+        data: { method: 'mobile_money', operator, reference: result.reference, amount },
+      });
+    }
+
+    // Cash : accusé de réception + mise à jour statut
+    await prisma.ride.update({ where: { id: req.params.id }, data: { paymentStatus: 'PAID' } });
+    sendPush(
+      ride.driverId,
+      '💵 Paiement espèces',
+      `${amount.toLocaleString()} FCFA payés en espèces pour la course #${ride.id.slice(0, 8)}`,
+      { type: 'RIDE_PAID_CASH', rideId: ride.id }
+    );
+    return res.json({ success: true, message: 'Paiement en espèces enregistré', data: { method: 'cash', amount } });
+
+  } catch (err) { next(err); }
+};
+
+// POST /rides/payment/callback — Confirmation MyNita d'un paiement Mobile Money
+const paymentCallback = async (req, res, next) => {
+  try {
+    const { reference, status, order_id } = req.body;
+    const signature = req.headers['x-mynita-signature'];
+
+    if (process.env.NODE_ENV !== 'development' && !validateWebhookSignature(req.body, signature)) {
+      return res.status(401).json({ success: false, message: 'Signature invalide' });
+    }
+
+    const ride = await prisma.ride.findFirst({
+      where: { paymentReference: order_id || reference },
+    });
+    if (!ride) return res.status(404).json({ success: false, message: 'Course non trouvée pour cette référence' });
+
+    if (status === 'SUCCESS') {
+      await prisma.ride.update({ where: { id: ride.id }, data: { paymentStatus: 'PAID' } });
+      sendPush(ride.passengerId, '💰 Paiement confirmé !', `${ride.finalPrice?.toLocaleString()} FCFA — paiement Mobile Money confirmé`, { type: 'PAYMENT_SUCCESS', rideId: ride.id });
+      if (ride.driverId) {
+        sendPush(ride.driverId, '💰 Paiement reçu !', `Course #${ride.id.slice(0, 8)} — paiement encaissé`, { type: 'PAYMENT_SUCCESS', rideId: ride.id });
+      }
+    } else {
+      await prisma.ride.update({ where: { id: ride.id }, data: { paymentStatus: 'PAYMENT_FAILED' } });
+      sendPush(ride.passengerId, '❌ Paiement échoué', 'Le paiement Mobile Money n\'a pas abouti. Réessayez.', { type: 'PAYMENT_FAILED', rideId: ride.id });
+    }
+
+    res.json({ success: true });
+  } catch (err) { next(err); }
+};
+
+module.exports = { getActiveDriverRide, createRide, getRide, getNearbyRides, cancelRide, startRide, completeRide, getMyRides, getMyDriverRides, estimateRide, payRide, paymentCallback };

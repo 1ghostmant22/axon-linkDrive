@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert, Image } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert, Image, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -38,7 +38,7 @@ export default function ProfileSetupScreen({ navigation }) {
     setLoading(true);
     try {
       // 1. Sauvegarder le profil
-      const res = await apiClient.post('/auth/register', { name, email, role });
+      const res = await apiClient.post('/auth/register', { name, email, role, avatarUri: avatar || undefined });
       if (!res.success) throw new Error(res.message);
 
       // 2. Si chauffeur, enregistrer le véhicule
@@ -55,7 +55,7 @@ export default function ProfileSetupScreen({ navigation }) {
       const fullUser = profileRes.success ? profileRes.data : res.user;
       await AsyncStorage.setItem('user_data', JSON.stringify(fullUser));
       setUser(fullUser);
-      await connectSocket();
+      connectSocket();
 
     } catch (err) {
       Alert.alert('Erreur', err.message || 'Impossible de sauvegarder le profil');
@@ -63,8 +63,8 @@ export default function ProfileSetupScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={{ flex:1, backgroundColor:'#1A1A2E' }}>
-      <ScrollView style={{ flex:1, padding:20 }}>
+    <SafeAreaView style={[{ flex:1, backgroundColor:'#1A1A2E' }, Platform.OS === 'web' && { overflow: 'scroll' }]}>
+      <ScrollView style={Platform.OS !== 'web' ? { flex: 1 } : undefined} contentContainerStyle={{ padding: 20 }}>
         <Text style={{ color:'white', fontSize:22, fontWeight:'bold', marginBottom:4 }}>Créer mon profil</Text>
         <Text style={{ color:'#8A8A9A', fontSize:13, marginBottom:24 }}>Dernière étape avant de commencer</Text>
 
@@ -110,16 +110,16 @@ export default function ProfileSetupScreen({ navigation }) {
 
             {/* Type véhicule */}
             <Text style={{ color:'#8A8A9A', fontSize:12, marginBottom:8 }}>Type de véhicule</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom:16 }}>
+            <View style={{ flexDirection:'row', flexWrap:'wrap', gap:8, marginBottom:16 }}>
               {VEHICLE_TYPES.map(t => (
                 <TouchableOpacity key={t} onPress={() => setVehicle(v => ({ ...v, type:t }))}
-                  style={{ paddingHorizontal:16, paddingVertical:10, borderRadius:20, marginRight:8, borderWidth:1.5,
+                  style={{ paddingHorizontal:16, paddingVertical:10, borderRadius:20, borderWidth:1.5,
                     borderColor: vehicle.type === t ? '#E8593C' : '#2D2D4E',
                     backgroundColor: vehicle.type === t ? '#E8593C20' : '#2D2D4E' }}>
                   <Text style={{ color: vehicle.type === t ? '#E8593C' : '#8A8A9A', fontWeight:'500', fontSize:13 }}>{t}</Text>
                 </TouchableOpacity>
               ))}
-            </ScrollView>
+            </View>
 
             {[
               { key:'brand',       label:'Marque',       placeholder:'Ex: Toyota' },

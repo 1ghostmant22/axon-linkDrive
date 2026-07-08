@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: axonlink-drive-api
+    runtime: node
+    plan: free
+    buildCommand: npm install && npx prisma generate
+    startCommand: npx prisma migrate deploy && node src/index.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: axonlink-drive-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: CLIENT_URL
+        value: https://axonlink-drive.vercel.app
+      - key: ADMIN_URL
+        value: https://axonlink-admin.vercel.app
+      - key: PORT
+        value: 10000
+      # Renseigner manuellement dans le dashboard Render :
+      # TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER
+      # CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET
+      # MYNITA_BASE_URL, MYNITA_API_KEY, MYNITA_SECRET, MYNITA_MERCHANT_ID, MYNITA_WEBHOOK_SECRET
+      # REDIS_URL (optionnel — Upstash Redis recommandé)
+      # FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY (optionnel)
+
+databases:
+  - name: axonlink-drive-db
+    plan: free
+    databaseName: axonlink_drive
+    user: axonlink

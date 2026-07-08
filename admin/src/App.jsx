@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall, Tag, AlertTriangle, FileText, Settings, Megaphone, MessageSquareWarning, Trophy, Map, Gauge, CreditCard, BarChart2, BellRing } from 'lucide-react';
+import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall, Tag, AlertTriangle, FileText, Settings, Megaphone, MessageSquareWarning, Trophy, Map, Gauge, CreditCard, BarChart2, BellRing, ShieldAlert } from 'lucide-react';
 import Dashboard     from './pages/Dashboard';
 import Drivers       from './pages/Drivers';
 import Reviews       from './pages/Reviews';
@@ -20,7 +20,8 @@ import MapViewPage    from './pages/MapView';
 import Pricing        from './pages/Pricing';
 import Subscriptions  from './pages/Subscriptions';
 import Analytics      from './pages/Analytics';
-import PushBroadcast  from './pages/PushBroadcast';
+import PushBroadcast       from './pages/PushBroadcast';
+import LicenseVerification from './pages/LicenseVerification';
 
 const NAV = [
   { to: '/dashboard',     icon: LayoutDashboard, label: 'Dashboard' },
@@ -40,8 +41,9 @@ const NAV = [
   { to: '/bonus',         icon: Trophy,               label: 'Bonus' },
   { to: '/announcements', icon: Megaphone,            label: 'Annonces' },
   { to: '/analytics',     icon: BarChart2,            label: 'Analytiques' },
-  { to: '/push',          icon: BellRing,             label: 'Notifications push' },
-  { to: '/settings',      icon: Settings,             label: 'Paramètres' },
+  { to: '/push',                 icon: BellRing,    label: 'Notifications push' },
+  { to: '/license-verification', icon: ShieldAlert, label: 'Permis (anti-fraude)' },
+  { to: '/settings',             icon: Settings,    label: 'Paramètres' },
 ];
 
 const PAGE_TITLES = {
@@ -62,8 +64,9 @@ const PAGE_TITLES = {
   '/bonus':         'Bonus & Campagnes',
   '/announcements': 'Annonces',
   '/analytics':     'Analytiques',
-  '/push':          'Notifications Push',
-  '/settings':      'Paramètres',
+  '/push':                 'Notifications Push',
+  '/license-verification': 'Vérification des permis',
+  '/settings':             'Paramètres',
 };
 
 function Sidebar({ onLogout }) {
@@ -79,17 +82,17 @@ function Sidebar({ onLogout }) {
             <span className="text-fg font-bold text-base tracking-tight">LINK</span>
           </div>
         </div>
-        <p className="text-fg-muted text-[11px] mt-1 pl-10">Admin Drive</p>
+        <p className="text-fg-muted text-xs mt-1 pl-10">Admin Drive</p>
       </div>
 
       <nav className="flex-1 px-3 space-y-0.5">
-        <p className="text-fg-muted text-[10px] font-semibold uppercase tracking-widest px-3 mb-2">Menu</p>
+        <p className="text-fg-muted text-xs font-semibold uppercase tracking-widest px-3 mb-2">Menu</p>
         {NAV.map(({ to, icon: Icon, label }) => (
           <NavLink
             key={to}
             to={to}
             className={({ isActive }) =>
-              `group flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-all duration-200 ${
+              `group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 ${
                 isActive
                   ? 'bg-accent/12 text-accent font-semibold shadow-sm shadow-accent/5'
                   : 'text-fg-muted hover:bg-white/[0.03] hover:text-fg'
@@ -107,7 +110,7 @@ function Sidebar({ onLogout }) {
         <div className="border-t border-line pt-4 px-1">
           <button
             onClick={onLogout}
-            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] text-fg-muted hover:bg-danger/10 hover:text-danger w-full transition-all duration-200"
+            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-fg-muted hover:bg-danger/10 hover:text-danger w-full transition-all duration-200"
           >
             <LogOut size={17} />
             Déconnexion
@@ -124,7 +127,7 @@ function Header() {
 
   return (
     <header className="h-14 border-b border-line flex items-center px-6 shrink-0 bg-surface-card/50 backdrop-blur-sm">
-      <h1 className="text-fg font-semibold text-[15px]">{title}</h1>
+      <h1 className="text-fg font-semibold text-base">{title}</h1>
       <div className="ml-auto flex items-center gap-3">
         <div className="w-8 h-8 rounded-full bg-accent/15 flex items-center justify-center">
           <span className="text-accent text-xs font-bold">AD</span>
@@ -197,8 +200,9 @@ export default function App() {
           <Route path="/pricing"       element={<Pricing />} />
           <Route path="/subscriptions" element={<Subscriptions />} />
           <Route path="/analytics"     element={<Analytics />} />
-          <Route path="/push"          element={<PushBroadcast />} />
-          <Route path="*"              element={<Navigate to="/dashboard" />} />
+          <Route path="/push"                 element={<PushBroadcast />} />
+          <Route path="/license-verification" element={<LicenseVerification />} />
+          <Route path="*"                     element={<Navigate to="/dashboard" />} />
         </Routes>
       </Layout>
     </BrowserRouter>

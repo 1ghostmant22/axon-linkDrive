@@ -39,4 +39,20 @@ const registerVehicle = async (req, res, next) => {
   }
 };
 
-module.exports = { getDriverProfile, registerVehicle };
+// GET /drivers/available — chauffeurs en ligne (isOnline: true)
+const getAvailableDrivers = async (req, res, next) => {
+  try {
+    const drivers = await prisma.user.findMany({
+      where: { role: 'DRIVER', isOnline: true },
+      select: {
+        id: true, name: true, avatar: true, rating: true, totalTrips: true, isOnline: true,
+        vehicle: true,
+      },
+      orderBy: { rating: 'desc' },
+      take: 50,
+    });
+    res.json({ success: true, data: drivers });
+  } catch (err) { next(err); }
+};
+
+module.exports = { getDriverProfile, registerVehicle, getAvailableDrivers };

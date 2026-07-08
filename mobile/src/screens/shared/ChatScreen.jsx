@@ -1,9 +1,10 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { View, Text, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform, ActivityIndicator, Alert } from 'react-native';
+import { f } from '../../theme/fonts';
 import apiClient from '../../api/client';
 import { getSocket } from '../../services/socket.service';
 import { useAuthStore } from '../../store/auth.store';
+import ScreenLayout from '../../components/ScreenLayout';
 
 const formatTime = (date) =>
   new Date(date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -15,7 +16,7 @@ const MessageBubble = ({ msg, isOwn }) => (
     marginBottom: 8,
   }}>
     {!isOwn && (
-      <Text style={{ color: '#8A8A9A', fontSize: 11, marginBottom: 3, marginLeft: 4 }}>
+      <Text style={{ color: '#8A8A9A', fontSize: f(11), marginBottom: 3, marginLeft: 4 }}>
         {msg.sender?.name}
       </Text>
     )}
@@ -27,11 +28,11 @@ const MessageBubble = ({ msg, isOwn }) => (
       paddingHorizontal: 14,
       paddingVertical: 10,
     }}>
-      <Text style={{ color: 'white', fontSize: 14, lineHeight: 20 }}>{msg.text}</Text>
+      <Text style={{ color: 'white', fontSize: f(14), lineHeight: 20 }}>{msg.text}</Text>
     </View>
     <Text style={{
       color: '#6b6b80',
-      fontSize: 10,
+      fontSize: f(10),
       marginTop: 3,
       alignSelf: isOwn ? 'flex-end' : 'flex-start',
       marginHorizontal: 4,
@@ -50,6 +51,7 @@ export default function ChatScreen({ navigation, route }) {
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [error, setError] = useState(false);
   const flatListRef = useRef(null);
 
   const addMessage = useCallback((msg) => {
@@ -62,20 +64,28 @@ export default function ChatScreen({ navigation, route }) {
 
   useEffect(() => {
     // Charger l'historique
+    setError(false);
     apiClient.get(`/chat/${rideId}/messages`)
       .then(res => {
         if (res.success) setMessages(res.data);
+        else setError(true);
       })
+      .catch(() => setError(true))
       .finally(() => setLoading(false));
 
-    // Écouter les nouveaux messages
+    // Rejoindre la room et écouter les nouveaux messages
     const socket = getSocket();
+    const onReconnect = () => socket?.emit('ride:join', { rideId });
     if (socket) {
       socket.emit('ride:join', { rideId });
       socket.on('chat:message', addMessage);
+      socket.on('connect', onReconnect);
     }
 
-    return () => { socket?.off('chat:message', addMessage); };
+    return () => {
+      socket?.off('chat:message', addMessage);
+      socket?.off('connect', onReconnect);
+    };
   }, [rideId]);
 
   const handleSend = async () => {
@@ -88,43 +98,24 @@ export default function ChatScreen({ navigation, route }) {
     const socket = getSocket();
     if (socket?.connected) {
       socket.emit('chat:send', { rideId, text: trimmed });
+      // Le backend émet chat:message à la room → addMessage sera appelé
     } else {
       try {
-        await apiClient.post(`/chat/${rideId}/messages`, { text: trimmed });
-      } catch (err) {
+        const res = await apiClient.post(`/chat/${rideId}/messages`, { text: trimmed });
+        if (res.success) addMessage(res.data);
+      } catch (e) {
         setText(trimmed);
+        Alert.alert('Erreur', e?.message || 'Impossible d\'envoyer le message.');
       }
     }
     setSending(false);
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#1A1A2E' }} edges={['top']}>
-      {/* Header */}
-      <View style={{
-        flexDirection: 'row', alignItems: 'center', padding: 16,
-        borderBottomWidth: 1, borderBottomColor: '#2D2D4E',
-      }}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginRight: 14 }}>
-          <Text style={{ color: '#8A8A9A', fontSize: 22 }}>←</Text>
-        </TouchableOpacity>
-        <View style={{
-          width: 36, height: 36, borderRadius: 18, backgroundColor: '#E8593C20',
-          alignItems: 'center', justifyContent: 'center', marginRight: 12,
-        }}>
-          <Text style={{ color: '#E8593C', fontWeight: 'bold', fontSize: 16 }}>
-            {otherName?.[0]?.toUpperCase() || '?'}
-          </Text>
-        </View>
-        <View>
-          <Text style={{ color: 'white', fontWeight: '600', fontSize: 15 }}>{otherName}</Text>
-          <Text style={{ color: '#22C55E', fontSize: 11 }}>En ligne</Text>
-        </View>
-      </View>
-
+    <ScreenLayout navigation={navigation} title={otherName} bgColor="#1A1A2E">
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={0}
       >
         {/* Messages */}
@@ -134,6 +125,7 @@ export default function ChatScreen({ navigation, route }) {
           </View>
         ) : (
           <FlatList
+            style={{ flex: 1 }}
             ref={flatListRef}
             data={messages}
             keyExtractor={(item) => item.id}
@@ -143,12 +135,22 @@ export default function ChatScreen({ navigation, route }) {
             contentContainerStyle={{ padding: 16, flexGrow: 1, justifyContent: messages.length === 0 ? 'center' : undefined }}
             onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: false })}
             ListEmptyComponent={
-              <View style={{ alignItems: 'center' }}>
-                <Text style={{ fontSize: 40, marginBottom: 8 }}>💬</Text>
-                <Text style={{ color: '#8A8A9A', textAlign: 'center', fontSize: 14 }}>
-                  Envoyez un message à {otherName}
-                </Text>
-              </View>
+              error ? (
+                <View style={{ alignItems: 'center' }}>
+                  <Text style={{ fontSize: f(40), marginBottom: 8 }}>📡</Text>
+                  <Text style={{ color: 'white', fontWeight: '600', fontSize: f(15), marginBottom: 4 }}>Connexion impossible</Text>
+                  <Text style={{ color: '#8A8A9A', textAlign: 'center', fontSize: f(13) }}>
+                    Impossible de charger la conversation.
+                  </Text>
+                </View>
+              ) : (
+                <View style={{ alignItems: 'center' }}>
+                  <Text style={{ fontSize: f(40), marginBottom: 8 }}>💬</Text>
+                  <Text style={{ color: '#8A8A9A', textAlign: 'center', fontSize: f(14) }}>
+                    Envoyez un message à {otherName}
+                  </Text>
+                </View>
+              )
             }
           />
         )}
@@ -161,7 +163,7 @@ export default function ChatScreen({ navigation, route }) {
           <TextInput
             style={{
               flex: 1, backgroundColor: '#2D2D4E', borderRadius: 24,
-              paddingHorizontal: 18, paddingVertical: 12, color: 'white', fontSize: 14,
+              paddingHorizontal: 18, paddingVertical: 12, color: 'white', fontSize: f(14),
             }}
             placeholder="Écrire un message..."
             placeholderTextColor="#8A8A9A"
@@ -181,10 +183,10 @@ export default function ChatScreen({ navigation, route }) {
               alignItems: 'center', justifyContent: 'center',
             }}
           >
-            <Text style={{ color: 'white', fontSize: 18 }}>➤</Text>
+            <Text style={{ color: 'white', fontSize: f(18) }}>➤</Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </ScreenLayout>
   );
 }

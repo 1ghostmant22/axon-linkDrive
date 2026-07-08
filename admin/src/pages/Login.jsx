@@ -2,38 +2,19 @@ import { useState } from 'react';
 import api from '../services/api';
 
 export default function Login({ onLogin }) {
-  const [phone, setPhone]       = useState('');
-  const [code, setCode]         = useState('');
-  const [step, setStep]         = useState('phone'); // 'phone' | 'otp'
-  const [loading, setLoading]   = useState(false);
-  const [error, setError]       = useState('');
-  const [devCode, setDevCode]   = useState('');
+  const [phone,    setPhone]    = useState('');
+  const [password, setPassword] = useState('');
+  const [showPwd,  setShowPwd]  = useState(false);
+  const [loading,  setLoading]  = useState(false);
+  const [error,    setError]    = useState('');
 
-  const sendOtp = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!phone) return setError('Numéro requis');
+    if (!phone || !password) return setError('Tous les champs sont requis');
     setLoading(true);
     setError('');
     try {
-      const res = await api.post('/auth/send-otp', { phone });
-      if (res.success) {
-        setStep('otp');
-        if (res.devCode) setDevCode(res.devCode);
-      } else {
-        setError(res.message || 'Erreur');
-      }
-    } catch (err) {
-      setError(err.message || 'Erreur de connexion');
-    } finally { setLoading(false); }
-  };
-
-  const verifyOtp = async (e) => {
-    e.preventDefault();
-    if (!code) return setError('Code requis');
-    setLoading(true);
-    setError('');
-    try {
-      const res = await api.post('/auth/verify-otp', { phone, code });
+      const res = await api.post('/auth/login-password', { phone, password });
       if (res.success) {
         if (res.user?.role !== 'ADMIN') {
           setError('Accès réservé aux administrateurs');
@@ -42,10 +23,10 @@ export default function Login({ onLogin }) {
         localStorage.setItem('admin_token', res.token);
         onLogin(res.user);
       } else {
-        setError(res.message || 'Code invalide');
+        setError(res.message || 'Identifiants incorrects');
       }
     } catch (err) {
-      setError(err.message || 'Code invalide ou expiré');
+      setError(err.message || 'Erreur de connexion');
     } finally { setLoading(false); }
   };
 
@@ -68,77 +49,65 @@ export default function Login({ onLogin }) {
 
         {/* Card */}
         <div className="bg-surface-card border border-line rounded-2xl p-6">
-          <h2 className="text-fg font-semibold text-lg mb-1">
-            {step === 'phone' ? 'Connexion' : 'Vérification'}
-          </h2>
-          <p className="text-fg-muted text-[13px] mb-6">
-            {step === 'phone'
-              ? 'Entrez votre numéro de téléphone admin'
-              : `Code envoyé au ${phone}`}
-          </p>
+          <h2 className="text-fg font-semibold text-lg mb-1">Connexion</h2>
+          <p className="text-fg-muted text-sm mb-6">Accès réservé aux administrateurs</p>
 
           {error && (
             <div className="bg-danger/10 border border-danger/20 rounded-xl px-4 py-3 mb-4">
-              <p className="text-danger text-[13px]">{error}</p>
+              <p className="text-danger text-sm">{error}</p>
             </div>
           )}
 
-          {devCode && step === 'otp' && (
-            <div className="bg-warning/10 border border-warning/20 rounded-xl px-4 py-3 mb-4">
-              <p className="text-warning text-[13px]">Mode dev — Code : <strong>{devCode}</strong></p>
-            </div>
-          )}
-
-          {step === 'phone' ? (
-            <form onSubmit={sendOtp}>
-              <label className="block text-fg-muted text-[12px] mb-1.5">Numéro de téléphone</label>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-fg-muted text-xs mb-1.5 font-medium uppercase tracking-wide">
+                Numéro de téléphone
+              </label>
               <input
                 type="tel"
-                className="w-full bg-surface border border-line rounded-xl px-4 py-3 text-fg text-[14px] mb-5 placeholder:text-fg-muted/50 transition-all"
+                className="w-full bg-surface border border-line rounded-xl px-4 py-3 text-fg text-sm placeholder:text-fg-muted/50 focus:border-accent focus:outline-none transition-colors"
                 placeholder="+227 XX XX XX XX"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 autoFocus
+                autoComplete="username"
               />
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full bg-accent hover:bg-accent-dark text-white font-semibold py-3 rounded-xl transition-colors disabled:opacity-50"
-              >
-                {loading ? 'Envoi...' : 'Recevoir le code OTP'}
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={verifyOtp}>
-              <label className="block text-fg-muted text-[12px] mb-1.5">Code OTP</label>
-              <input
-                type="text"
-                className="w-full bg-surface border border-line rounded-xl px-4 py-3 text-fg text-[14px] mb-5 placeholder:text-fg-muted/50 text-center tracking-[0.3em] text-lg font-bold transition-all"
-                placeholder="• • • • • •"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                maxLength={6}
-                autoFocus
-              />
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full bg-accent hover:bg-accent-dark text-white font-semibold py-3 rounded-xl transition-colors disabled:opacity-50 mb-3"
-              >
-                {loading ? 'Vérification...' : 'Se connecter'}
-              </button>
-              <button
-                type="button"
-                onClick={() => { setStep('phone'); setCode(''); setError(''); setDevCode(''); }}
-                className="w-full text-fg-muted text-[13px] py-2 hover:text-fg transition-colors"
-              >
-                ← Changer de numéro
-              </button>
-            </form>
-          )}
+            </div>
+
+            <div>
+              <label className="block text-fg-muted text-xs mb-1.5 font-medium uppercase tracking-wide">
+                Mot de passe
+              </label>
+              <div className="relative">
+                <input
+                  type={showPwd ? 'text' : 'password'}
+                  className="w-full bg-surface border border-line rounded-xl px-4 py-3 pr-12 text-fg text-sm placeholder:text-fg-muted/50 focus:border-accent focus:outline-none transition-colors"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPwd(v => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-muted hover:text-fg transition-colors text-base"
+                >
+                  {showPwd ? '🙈' : '👁️'}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-accent hover:bg-accent-dark text-white font-semibold py-3 rounded-xl transition-colors disabled:opacity-50 mt-2"
+            >
+              {loading ? 'Connexion...' : 'Se connecter'}
+            </button>
+          </form>
         </div>
 
-        <p className="text-center text-fg-muted/40 text-[11px] mt-8">Axon Link Drive v1.0.0</p>
+        <p className="text-center text-fg-muted/40 text-xs mt-8">Axon Link Drive v1.0.0</p>
       </div>
     </div>
   );

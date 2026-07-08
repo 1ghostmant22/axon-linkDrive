@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const { PrismaClient } = require('@prisma/client');
+const { verifyFirebaseToken } = require('../services/firebase.service');
 const prisma = new PrismaClient();
 
 const authenticate = async (req, res, next) => {
@@ -8,22 +9,45 @@ const authenticate = async (req, res, next) => {
     if (!authHeader?.startsWith('Bearer ')) {
       return res.status(401).json({ success: false, message: 'Token requis' });
     }
-    const decoded = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET);
-    const user = await prisma.user.findUnique({ where: { id: decoded.userId } });
-    if (!user || !user.isActive) return res.status(401).json({ success: false, message: 'Compte inactif' });
-    req.user = user;
-    next();
-  } catch { res.status(401).json({ success: false, message: 'Token invalide' }); }
+    const token = authHeader.slice(7);
+
+    // Essaie notre JWT en premier
+    try {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      const user = await prisma.user.findUnique({ where: { id: decoded.userId } });
+      if (!user || !user.isActive) {
+        return res.status(401).json({ success: false, message: 'Compte inactif ou introuvable' });
+      }
+      req.user = user;
+      return next();
+    } catch (jwtErr) {
+      // Pas notre JWT — on essaie Firebase
+    }
+
+    // Essaie Firebase ID token
+    try {
+      const decoded = await verifyFirebaseToken(token);
+      const user = await prisma.user.findFirst({ where: { firebaseUid: decoded.uid } });
+      if (!user || !user.isActive) {
+        return res.status(401).json({ success: false, message: 'Compte Firebase non lié ou inactif' });
+      }
+      req.user = user;
+      return next();
+    } catch {
+      return res.status(401).json({ success: false, message: 'Token invalide ou expiré' });
+    }
+  } catch {
+    res.status(401).json({ success: false, message: 'Erreur d\'authentification' });
+  }
 };
 
 const requireRole = (...roles) => (req, res, next) => {
-  if (!roles.includes(req.user.role)) return res.status(403).json({ success: false, message: 'Acces refuse' });
+  if (!roles.includes(req.user.role)) {
+    return res.status(403).json({ success: false, message: 'Accès refusé' });
+  }
   next();
 };
 
-module.exports = { authenticate, requireRole };
-
-// Middleware abonnement actif (bloquer chauffeur sans abonnement)
 const requireActiveSubscription = async (req, res, next) => {
   const { hasActiveSubscription } = require('../controllers/subscription.controller');
   if (req.user.role !== 'DRIVER') return next();

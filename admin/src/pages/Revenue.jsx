@@ -11,7 +11,7 @@ const KpiCard = ({ icon: Icon, label, value, sub, color, trend }) => (
         <Icon size={17} style={{ color }} />
       </div>
       {trend !== undefined && (
-        <span className={`flex items-center gap-0.5 text-[11px] font-medium px-2 py-0.5 rounded-full ${
+        <span className={`flex items-center gap-0.5 text-xs font-medium px-2 py-0.5 rounded-full ${
           trend >= 0 ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'
         }`}>
           {trend >= 0 ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
@@ -20,8 +20,8 @@ const KpiCard = ({ icon: Icon, label, value, sub, color, trend }) => (
       )}
     </div>
     <p className="text-2xl font-bold text-fg tracking-tight">{value}</p>
-    <p className="text-[12px] text-fg-muted mt-1">{label}</p>
-    {sub && <p className="text-[11px] text-fg-muted mt-0.5">{sub}</p>}
+    <p className="text-xs text-fg-muted mt-1">{label}</p>
+    {sub && <p className="text-xs text-fg-muted mt-0.5">{sub}</p>}
   </div>
 );
 
@@ -32,14 +32,23 @@ const chartTooltipStyle = {
 };
 
 export default function Revenue() {
-  const [data, setData]       = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError]     = useState(null);
+  const [data, setData]         = useState(null);
+  const [settings, setSettings] = useState(null);
+  const [loading, setLoading]   = useState(true);
+  const [error, setError]       = useState(null);
 
   const fetchData = () => {
     setLoading(true); setError(null);
-    api.get('/admin/revenue/details?months=12')
-      .then(res => setData(res.data))
+    Promise.all([
+      api.get('/admin/revenue/details?months=12'),
+      api.get('/admin/settings'),
+    ])
+      .then(([rev, sett]) => {
+        setData(rev.data);
+        const map = {};
+        for (const s of (sett.data?.settings || [])) map[s.key] = parseFloat(s.value) || s.value;
+        setSettings(map);
+      })
       .catch(err => setError(err.message || 'Erreur'))
       .finally(() => setLoading(false));
   };
@@ -51,6 +60,8 @@ export default function Revenue() {
   if (!data) return null;
 
   const { summary, planBreakdown, monthly, recentPayments } = data;
+  const weeklyPrice  = settings?.weekly_subscription_price  || 1500;
+  const monthlyPrice = settings?.monthly_subscription_price || 5000;
   const totalPlanCount = planBreakdown.weekly.count + planBreakdown.monthly.count;
   const weeklyPct = totalPlanCount > 0 ? Math.round((planBreakdown.weekly.count / totalPlanCount) * 100) : 0;
   const monthlyPct = 100 - weeklyPct;
@@ -58,12 +69,12 @@ export default function Revenue() {
   return (
     <div className="p-6 max-w-[1400px] mx-auto animate-fade-in">
       <div className="flex items-center justify-between mb-6">
-        <p className="text-fg-muted text-[13px]">Suivi des abonnements et paiements MyNita</p>
+        <p className="text-fg-muted text-sm">Suivi des abonnements et paiements MyNita</p>
         <a
           href={`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1'}/admin/export/revenue`}
           target="_blank"
           rel="noreferrer"
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-card border border-line text-fg-muted text-[13px] hover:text-fg hover:border-accent/30 transition-all"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-card border border-line text-fg-muted text-sm hover:text-fg hover:border-accent/30 transition-all"
         >
           <Download size={14} /> Export CSV
         </a>
@@ -81,7 +92,7 @@ export default function Revenue() {
       <div className="grid grid-cols-3 gap-4 mb-6">
         {/* Revenue chart */}
         <div className="col-span-2 bg-surface-card border border-line rounded-2xl p-5">
-          <p className="text-fg font-semibold text-[14px] mb-4">Évolution des revenus (FCFA)</p>
+          <p className="text-fg font-semibold text-sm mb-4">Évolution des revenus (FCFA)</p>
           <ResponsiveContainer width="100%" height={260}>
             <AreaChart data={monthly}>
               <defs>
@@ -101,36 +112,36 @@ export default function Revenue() {
 
         {/* Plan breakdown */}
         <div className="bg-surface-card border border-line rounded-2xl p-5 flex flex-col">
-          <p className="text-fg font-semibold text-[14px] mb-4">Répartition par plan</p>
+          <p className="text-fg font-semibold text-sm mb-4">Répartition par plan</p>
 
           <div className="flex-1 flex flex-col justify-center gap-5">
             {/* Weekly */}
             <div>
-              <div className="flex justify-between text-[12px] mb-1.5">
+              <div className="flex justify-between text-xs mb-1.5">
                 <span className="text-fg font-medium">Hebdomadaire</span>
                 <span className="text-fg-muted">{planBreakdown.weekly.count} paiements</span>
               </div>
               <div className="h-2.5 bg-line/50 rounded-full overflow-hidden">
                 <div className="h-full bg-info rounded-full transition-all duration-500" style={{ width: `${weeklyPct}%` }} />
               </div>
-              <p className="text-[11px] text-fg-muted mt-1">{planBreakdown.weekly.revenue.toLocaleString()} FCFA · 1 500 F/sem</p>
+              <p className="text-xs text-fg-muted mt-1">{planBreakdown.weekly.revenue.toLocaleString()} FCFA · {weeklyPrice.toLocaleString()} F/sem</p>
             </div>
 
             {/* Monthly */}
             <div>
-              <div className="flex justify-between text-[12px] mb-1.5">
+              <div className="flex justify-between text-xs mb-1.5">
                 <span className="text-fg font-medium">Mensuel</span>
                 <span className="text-fg-muted">{planBreakdown.monthly.count} paiements</span>
               </div>
               <div className="h-2.5 bg-line/50 rounded-full overflow-hidden">
                 <div className="h-full bg-accent rounded-full transition-all duration-500" style={{ width: `${monthlyPct}%` }} />
               </div>
-              <p className="text-[11px] text-fg-muted mt-1">{planBreakdown.monthly.revenue.toLocaleString()} FCFA · 5 000 F/mois</p>
+              <p className="text-xs text-fg-muted mt-1">{planBreakdown.monthly.revenue.toLocaleString()} FCFA · {monthlyPrice.toLocaleString()} F/mois</p>
             </div>
           </div>
 
           <div className="mt-4 pt-4 border-t border-line">
-            <div className="flex justify-between text-[12px]">
+            <div className="flex justify-between text-xs">
               <span className="text-fg-muted">Total encaissé</span>
               <span className="text-fg font-semibold">{summary.totalRevenue.toLocaleString()} FCFA</span>
             </div>
@@ -140,7 +151,7 @@ export default function Revenue() {
 
       {/* Transactions chart */}
       <div className="bg-surface-card border border-line rounded-2xl p-5 mb-6">
-        <p className="text-fg font-semibold text-[14px] mb-4">Transactions par mois</p>
+        <p className="text-fg font-semibold text-sm mb-4">Transactions par mois</p>
         <ResponsiveContainer width="100%" height={180}>
           <BarChart data={monthly}>
             <CartesianGrid strokeDasharray="3 3" stroke="#1e1e3a" />
@@ -155,24 +166,24 @@ export default function Revenue() {
       {/* Recent payments */}
       <div className="bg-surface-card border border-line rounded-2xl overflow-hidden">
         <div className="px-5 py-4 border-b border-line">
-          <p className="text-fg font-semibold text-[14px]">Derniers paiements</p>
+          <p className="text-fg font-semibold text-sm">Derniers paiements</p>
         </div>
-        <table className="w-full text-[13px]">
+        <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line">
               {['Chauffeur', 'Téléphone', 'Plan', 'Montant', 'Référence', 'Date'].map(h => (
-                <th key={h} className="text-left px-4 py-3 text-fg-muted font-medium text-[12px] uppercase tracking-wider">{h}</th>
+                <th key={h} className="text-left px-4 py-3 text-fg-muted font-medium text-xs uppercase tracking-wider">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {recentPayments.length === 0 ? (
-              <tr><td colSpan={6} className="text-center py-12 text-fg-muted text-[13px]">Aucun paiement</td></tr>
+              <tr><td colSpan={6} className="text-center py-12 text-fg-muted text-sm">Aucun paiement</td></tr>
             ) : recentPayments.map(p => (
               <tr key={p.id} className="border-b border-line/30 table-row-hover">
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-full bg-accent/10 flex items-center justify-center text-accent font-bold text-[11px] shrink-0">
+                    <div className="w-7 h-7 rounded-full bg-accent/10 flex items-center justify-center text-accent font-bold text-xs shrink-0">
                       {p.driverName?.[0]?.toUpperCase()}
                     </div>
                     <span className="text-fg font-medium">{p.driverName}</span>
@@ -180,7 +191,7 @@ export default function Revenue() {
                 </td>
                 <td className="px-4 py-3 text-fg-muted">{p.driverPhone}</td>
                 <td className="px-4 py-3">
-                  <span className={`text-[11px] px-2.5 py-1 rounded-full font-medium border ${
+                  <span className={`text-xs px-2.5 py-1 rounded-full font-medium border ${
                     p.plan === 'MONTHLY'
                       ? 'bg-accent/10 text-accent border-accent/20'
                       : 'bg-info/10 text-info border-info/20'
@@ -189,8 +200,8 @@ export default function Revenue() {
                   </span>
                 </td>
                 <td className="px-4 py-3 text-fg font-semibold">{p.amount.toLocaleString()} F</td>
-                <td className="px-4 py-3 text-fg-muted text-[12px] font-mono">{p.reference || '—'}</td>
-                <td className="px-4 py-3 text-fg-muted text-[12px]">
+                <td className="px-4 py-3 text-fg-muted text-xs font-mono">{p.reference || '—'}</td>
+                <td className="px-4 py-3 text-fg-muted text-xs">
                   {p.paidAt ? new Date(p.paidAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
                 </td>
               </tr>

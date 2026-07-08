@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Star, Search, Eye, EyeOff, ThumbsUp, MessageSquare, ShieldOff } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell } from 'recharts';
 import api from '../services/api';
+import ErrorState from '../components/ErrorState';
 
 const STAR_COLORS = ['#ef4444', '#f59e0b', '#f59e0b', '#22c55e', '#22c55e'];
 
@@ -13,7 +14,7 @@ const KpiCard = ({ icon: Icon, label, value, color }) => (
       </div>
       <div>
         <p className="text-xl font-bold text-fg">{value}</p>
-        <p className="text-[11px] text-fg-muted">{label}</p>
+        <p className="text-xs text-fg-muted">{label}</p>
       </div>
     </div>
   </div>
@@ -40,15 +41,19 @@ export default function Reviews() {
   const [scoreFilter, setScoreFilter] = useState('');
   const [page, setPage]       = useState(1);
   const [loading, setLoading] = useState(true);
+  const [error, setError]     = useState(null);
 
   const fetchReviews = async () => {
     setLoading(true);
+    setError(null);
     try {
       const params = { page, limit: 15, ...(search && { search }), ...(scoreFilter && { score: scoreFilter }) };
       const res = await api.get('/admin/reviews', { params });
       setReviews(res.data.reviews);
       setStats(res.data.stats);
       setPagination(res.data.pagination);
+    } catch (e) {
+      setError(e?.message || 'Impossible de charger les avis');
     } finally { setLoading(false); }
   };
 
@@ -56,8 +61,10 @@ export default function Reviews() {
 
   const hideReview = async (id) => {
     if (!confirm('Masquer cet avis ?')) return;
-    await api.delete(`/admin/reviews/${id}`);
-    fetchReviews();
+    try {
+      await api.delete(`/admin/reviews/${id}`);
+      fetchReviews();
+    } catch (e) { alert(e?.message || 'Erreur lors de la modification'); }
   };
 
   const distributionData = stats?.distribution?.map(d => ({
@@ -66,10 +73,12 @@ export default function Reviews() {
     score: d.score,
   })) || [];
 
+  if (error) return <ErrorState message={error} onRetry={fetchReviews} />;
+
   return (
     <div className="p-6 max-w-[1400px] mx-auto animate-fade-in">
       <div className="mb-6">
-        <p className="text-fg-muted text-[13px]">Gérer les avis des passagers sur les chauffeurs</p>
+        <p className="text-fg-muted text-sm">Gérer les avis des passagers sur les chauffeurs</p>
       </div>
 
       {/* KPIs */}
@@ -85,7 +94,7 @@ export default function Reviews() {
       {/* Distribution chart + Filters */}
       <div className="grid grid-cols-3 gap-4 mb-5">
         <div className="bg-surface-card border border-line rounded-2xl p-4 col-span-1">
-          <p className="text-fg font-semibold text-[13px] mb-3">Distribution des notes</p>
+          <p className="text-fg font-semibold text-sm mb-3">Distribution des notes</p>
           <ResponsiveContainer width="100%" height={140}>
             <BarChart data={distributionData} layout="vertical">
               <XAxis type="number" hide />
@@ -104,14 +113,14 @@ export default function Reviews() {
           <div className="relative flex-1">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" />
             <input
-              className="w-full bg-surface-card border border-line rounded-xl py-2.5 pl-9 pr-4 text-fg text-[13px] placeholder:text-fg-muted/60 transition-all"
+              className="w-full bg-surface-card border border-line rounded-xl py-2.5 pl-9 pr-4 text-fg text-sm placeholder:text-fg-muted/60 transition-all"
               placeholder="Rechercher par chauffeur, passager ou commentaire..."
               value={search}
               onChange={e => { setSearch(e.target.value); setPage(1); }}
             />
           </div>
           <select
-            className="bg-surface-card border border-line rounded-xl px-4 py-2.5 text-fg text-[13px] cursor-pointer transition-all"
+            className="bg-surface-card border border-line rounded-xl px-4 py-2.5 text-fg text-sm cursor-pointer transition-all"
             value={scoreFilter}
             onChange={e => { setScoreFilter(e.target.value); setPage(1); }}
           >
@@ -123,11 +132,11 @@ export default function Reviews() {
 
       {/* Reviews table */}
       <div className="bg-surface-card border border-line rounded-2xl overflow-hidden">
-        <table className="w-full text-[13px]">
+        <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line">
               {['Chauffeur', 'Passager', 'Note', 'Tags', 'Commentaire', 'Date', ''].map(h => (
-                <th key={h} className="text-left px-4 py-3 text-fg-muted font-medium text-[12px] uppercase tracking-wider">{h}</th>
+                <th key={h} className="text-left px-4 py-3 text-fg-muted font-medium text-xs uppercase tracking-wider">{h}</th>
               ))}
             </tr>
           </thead>
@@ -135,17 +144,17 @@ export default function Reviews() {
             {loading ? (
               <tr><td colSpan={7} className="text-center py-12"><div className="loader mx-auto" /></td></tr>
             ) : reviews.length === 0 ? (
-              <tr><td colSpan={7} className="text-center py-12 text-fg-muted text-[13px]">Aucun avis trouvé</td></tr>
+              <tr><td colSpan={7} className="text-center py-12 text-fg-muted text-sm">Aucun avis trouvé</td></tr>
             ) : reviews.map(r => (
               <tr key={r.id} className="border-b border-line/30 table-row-hover">
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-full bg-accent/10 flex items-center justify-center text-accent font-bold text-[11px] shrink-0">
+                    <div className="w-7 h-7 rounded-full bg-accent/10 flex items-center justify-center text-accent font-bold text-xs shrink-0">
                       {r.driver?.name?.[0]?.toUpperCase()}
                     </div>
                     <div>
-                      <p className="text-fg font-medium text-[12px]">{r.driver?.name}</p>
-                      <p className="text-fg-muted text-[10px]">⭐ {r.driver?.rating?.toFixed(1)}</p>
+                      <p className="text-fg font-medium text-xs">{r.driver?.name}</p>
+                      <p className="text-fg-muted text-xs">⭐ {r.driver?.rating?.toFixed(1)}</p>
                     </div>
                   </div>
                 </td>
@@ -154,15 +163,15 @@ export default function Reviews() {
                 <td className="px-4 py-3">
                   <div className="flex flex-wrap gap-1">
                     {r.tags?.slice(0, 2).map(tag => (
-                      <span key={tag} className="text-[10px] px-2 py-0.5 rounded-full bg-info/10 text-info border border-info/20">
+                      <span key={tag} className="text-xs px-2 py-0.5 rounded-full bg-info/10 text-info border border-info/20">
                         {TAG_LABELS[tag] || tag}
                       </span>
                     ))}
-                    {r.tags?.length > 2 && <span className="text-[10px] text-fg-muted">+{r.tags.length - 2}</span>}
+                    {r.tags?.length > 2 && <span className="text-xs text-fg-muted">+{r.tags.length - 2}</span>}
                   </div>
                 </td>
-                <td className="px-4 py-3 text-fg-muted text-[12px] max-w-[200px] truncate">{r.comment || '—'}</td>
-                <td className="px-4 py-3 text-fg-muted text-[12px]">
+                <td className="px-4 py-3 text-fg-muted text-xs max-w-[200px] truncate">{r.comment || '—'}</td>
+                <td className="px-4 py-3 text-fg-muted text-xs">
                   {new Date(r.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })}
                 </td>
                 <td className="px-4 py-3">
@@ -171,7 +180,7 @@ export default function Reviews() {
                       <EyeOff size={15} />
                     </button>
                   ) : (
-                    <span className="flex items-center gap-1 text-[11px] text-danger/60"><Eye size={13} /> Masqué</span>
+                    <span className="flex items-center gap-1 text-xs text-danger/60"><Eye size={13} /> Masqué</span>
                   )}
                 </td>
               </tr>
@@ -182,7 +191,7 @@ export default function Reviews() {
         {/* Pagination */}
         {pagination.pages > 1 && (
           <div className="flex items-center justify-between px-4 py-3 border-t border-line">
-            <p className="text-fg-muted text-[12px]">
+            <p className="text-fg-muted text-xs">
               Page {pagination.page} sur {pagination.pages} · {pagination.total} avis
             </p>
             <div className="flex gap-1.5">
@@ -190,7 +199,7 @@ export default function Reviews() {
                 <button
                   key={p}
                   onClick={() => setPage(p)}
-                  className={`w-8 h-8 rounded-lg text-[12px] font-medium transition-colors ${
+                  className={`w-8 h-8 rounded-lg text-xs font-medium transition-colors ${
                     p === page ? 'bg-accent text-white' : 'text-fg-muted hover:bg-white/5'
                   }`}
                 >
