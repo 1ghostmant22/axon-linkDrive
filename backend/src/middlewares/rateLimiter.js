@@ -1,19 +1,19 @@
-const rateLimit = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const Redis = require('ioredis');
 const { RedisStore } = require('rate-limit-redis');
 
 let redisClient;
 
 function getStore(prefix) {
-  if (!process.env.REDIS_URL) return undefined; // in-memory fallback
+  if (process.env.NODE_ENV === 'test') return undefined;
+  if (!process.env.REDIS_URL) return undefined;
   if (!redisClient) {
     redisClient = new Redis(process.env.REDIS_URL, {
       retryStrategy: (times) => Math.min(times * 200, 5000),
     });
-    redisClient.on('error', () => {}); // connexion Redis échouée — degradation silencieuse
+    redisClient.on('error', () => {});
   }
   return new RedisStore({
-    // ioredis expose les commandes Redis comme méthodes dynamiques (incr, expire, etc.)
     sendCommand: async (...args) => {
       const [command, ...rest] = args;
       return redisClient[command.toLowerCase()](...rest);
@@ -26,7 +26,7 @@ function getStore(prefix) {
 const otpLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   max: 5,
-  keyGenerator: (req) => req.body?.phone || req.ip,
+  keyGenerator: (req) => req.body?.phone || ipKeyGenerator(req),
   store: getStore('otp'),
   standardHeaders: true,
   legacyHeaders: false,
@@ -37,7 +37,7 @@ const otpLimiter = rateLimit({
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 5,
-  keyGenerator: (req) => `${req.ip}:${req.body?.phone || ''}`,
+  keyGenerator: (req) => `${ipKeyGenerator(req)}:${req.body?.phone || ''}`,
   store: getStore('login'),
   skipSuccessfulRequests: true,
   standardHeaders: true,
