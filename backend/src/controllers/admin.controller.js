@@ -1,4 +1,5 @@
 const { PrismaClient } = require('@prisma/client');
+const bcrypt = require('bcryptjs');
 const prisma = new PrismaClient();
 
 /**
@@ -722,4 +723,211 @@ const getSubscriptions = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-module.exports = { getDashboard, getDrivers, getRides, toggleDriver, approveDriver, hideReview, getRevenue, getReviews, getRevenueDetails, exportRidesCSV, exportRevenueCSV, getRecentActivity, getMapData, getSubscriptions, getAnalytics, getUsers, toggleUser, dispatchRide };
+// ── CREATE DRIVER ────────────────────────────────────────────
+const createDriver = async (req, res, next) => {
+  try {
+    const { name, phone, email, password, vehicle } = req.body;
+    if (!name?.trim() || !phone?.trim())
+      return res.status(400).json({ success: false, message: 'Nom et téléphone requis' });
+
+    const existing = await prisma.user.findUnique({ where: { phone } });
+    if (existing) return res.status(409).json({ success: false, message: 'Ce numéro est déjà utilisé' });
+
+    const user = await prisma.user.create({
+      data: {
+        phone, name: name.trim(), role: 'DRIVER',
+        isVerified: true, isActive: true, isApproved: true,
+        ...(email?.trim() && { email: email.trim() }),
+        ...(password && { password: await bcrypt.hash(password, 12) }),
+      },
+    });
+    await prisma.wallet.create({ data: { userId: user.id } });
+
+    if (vehicle?.brand) {
+      await prisma.vehicle.create({
+        data: {
+          driverId: user.id,
+          type: vehicle.type || 'SEDAN',
+          brand: vehicle.brand,
+          model: vehicle.model || '',
+          plateNumber: vehicle.plateNumber || `TMP-${Date.now()}`,
+          color: vehicle.color || '',
+          year: parseInt(vehicle.year) || new Date().getFullYear(),
+        },
+      });
+    }
+
+    const { password: _p, ...safe } = user;
+    res.status(201).json({ success: true, data: safe });
+  } catch (err) { next(err); }
+};
+
+// ── UPDATE DRIVER ────────────────────────────────────────────
+const updateDriver = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { name, phone, email, vehicle } = req.body;
+
+    if (phone) {
+      const dup = await prisma.user.findFirst({ where: { phone, NOT: { id } } });
+      if (dup) return res.status(409).json({ success: false, message: 'Ce numéro est déjà utilisé' });
+    }
+
+    const user = await prisma.user.update({
+      where: { id },
+      data: {
+        ...(name?.trim() && { name: name.trim() }),
+        ...(phone?.trim() && { phone: phone.trim() }),
+        ...(email !== undefined && { email: email?.trim() || null }),
+      },
+    });
+
+    if (vehicle) {
+      const existingV = await prisma.vehicle.findUnique({ where: { driverId: id } });
+      if (existingV) {
+        await prisma.vehicle.update({
+          where: { driverId: id },
+          data: {
+            ...(vehicle.brand && { brand: vehicle.brand }),
+            ...(vehicle.model !== undefined && { model: vehicle.model }),
+            ...(vehicle.plateNumber && { plateNumber: vehicle.plateNumber }),
+            ...(vehicle.color !== undefined && { color: vehicle.color }),
+            ...(vehicle.type && { type: vehicle.type }),
+            ...(vehicle.year && { year: parseInt(vehicle.year) }),
+          },
+        });
+      } else if (vehicle.brand) {
+        await prisma.vehicle.create({
+          data: {
+            driverId: id, type: vehicle.type || 'SEDAN',
+            brand: vehicle.brand, model: vehicle.model || '',
+            plateNumber: vehicle.plateNumber || `TMP-${Date.now()}`,
+            color: vehicle.color || '',
+            year: parseInt(vehicle.year) || new Date().getFullYear(),
+          },
+        });
+      }
+    }
+
+    const { password: _p, ...safe } = user;
+    res.json({ success: true, data: safe });
+  } catch (err) { next(err); }
+};
+
+// ── CREATE USER ──────────────────────────────────────────────
+const createUser = async (req, res, next) => {
+  try {
+    const { name, phone, email, role, password } = req.body;
+    if (!name?.trim() || !phone?.trim())
+      return res.status(400).json({ success: false, message: 'Nom et téléphone requis' });
+
+    const safeRole = ['PASSENGER', 'DRIVER', 'ADMIN'].includes(role) ? role : 'PASSENGER';
+    const existing = await prisma.user.findUnique({ where: { phone } });
+    if (existing) return res.status(409).json({ success: false, message: 'Ce numéro est déjà utilisé' });
+
+    const user = await prisma.user.create({
+      data: {
+        phone, name: name.trim(), role: safeRole,
+        isVerified: true, isActive: true,
+        ...(email?.trim() && { email: email.trim() }),
+        ...(password && { password: await bcrypt.hash(password, 12) }),
+      },
+    });
+    if (safeRole === 'DRIVER') await prisma.wallet.create({ data: { userId: user.id } });
+
+    const { password: _p, ...safe } = user;
+    res.status(201).json({ success: true, data: safe });
+  } catch (err) { next(err); }
+};
+
+// ── UPDATE USER ──────────────────────────────────────────────
+const updateUser = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { name, phone, email, role } = req.body;
+
+    if (phone) {
+      const dup = await prisma.user.findFirst({ where: { phone, NOT: { id } } });
+      if (dup) return res.status(409).json({ success: false, message: 'Ce numéro est déjà utilisé' });
+    }
+    const safeRole = role && ['PASSENGER', 'DRIVER', 'ADMIN'].includes(role) ? role : undefined;
+
+    const user = await prisma.user.update({
+      where: { id },
+      data: {
+        ...(name?.trim() && { name: name.trim() }),
+        ...(phone?.trim() && { phone: phone.trim() }),
+        ...(email !== undefined && { email: email?.trim() || null }),
+        ...(safeRole && { role: safeRole }),
+      },
+    });
+    const { password: _p, ...safe } = user;
+    res.json({ success: true, data: safe });
+  } catch (err) { next(err); }
+};
+
+// ── DELETE USER (cascade) ────────────────────────────────────
+const deleteUserById = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    await prisma.$transaction(async (tx) => {
+      // Pas de FK — supprimables en premier
+      await tx.otpCode.deleteMany({ where: { userId: id } });
+      await tx.pushToken.deleteMany({ where: { userId: id } });
+      await tx.emergencyContact.deleteMany({ where: { userId: id } });
+      await tx.promoUsage.deleteMany({ where: { userId: id } });
+      await tx.favoriteDriver.deleteMany({ where: { OR: [{ passengerId: id }, { driverId: id }] } });
+      await tx.sOSAlert.deleteMany({ where: { userId: id } });
+      await tx.driverDocument.deleteMany({ where: { driverId: id } });
+      await tx.scheduledRide.deleteMany({ where: { passengerId: id } });
+
+      // Abonnements
+      const subs = await tx.subscription.findMany({ where: { driverId: id }, select: { id: true } });
+      if (subs.length) {
+        await tx.subscriptionPayment.deleteMany({ where: { subscriptionId: { in: subs.map(s => s.id) } } });
+        await tx.subscription.deleteMany({ where: { driverId: id } });
+      }
+
+      // Offres du chauffeur + nullifier ses courses comme chauffeur
+      await tx.offer.deleteMany({ where: { driverId: id } });
+      await tx.ride.updateMany({ where: { driverId: id }, data: { driverId: null } });
+
+      // Courses comme passager → cascade
+      const myRides = await tx.ride.findMany({ where: { passengerId: id }, select: { id: true } });
+      const rideIds = myRides.map(r => r.id);
+      if (rideIds.length) {
+        await tx.message.deleteMany({ where: { rideId: { in: rideIds } } });
+        await tx.rating.deleteMany({ where: { rideId: { in: rideIds } } });
+        await tx.driverReview.deleteMany({ where: { rideId: { in: rideIds } } });
+        await tx.offer.deleteMany({ where: { rideId: { in: rideIds } } });
+        await tx.ride.deleteMany({ where: { id: { in: rideIds } } });
+      }
+
+      // Ratings / reviews / messages restants
+      await tx.rating.deleteMany({ where: { OR: [{ raterId: id }, { ratedId: id }] } });
+      await tx.driverReview.deleteMany({ where: { OR: [{ driverId: id }, { passengerId: id }] } });
+      await tx.message.deleteMany({ where: { senderId: id } });
+
+      // Wallet
+      const wallet = await tx.wallet.findUnique({ where: { userId: id }, select: { id: true } });
+      if (wallet) {
+        await tx.walletTransaction.deleteMany({ where: { walletId: wallet.id } });
+        await tx.wallet.delete({ where: { id: wallet.id } });
+      }
+
+      await tx.vehicle.deleteMany({ where: { driverId: id } });
+      await tx.user.delete({ where: { id } });
+    }, { timeout: 30000 });
+
+    res.json({ success: true, message: 'Utilisateur supprimé définitivement' });
+  } catch (err) { next(err); }
+};
+
+module.exports = {
+  getDashboard, getDrivers, getRides, toggleDriver, approveDriver, hideReview,
+  getRevenue, getReviews, getRevenueDetails, exportRidesCSV, exportRevenueCSV,
+  getRecentActivity, getMapData, getSubscriptions, getAnalytics,
+  getUsers, toggleUser, dispatchRide,
+  createDriver, updateDriver, createUser, updateUser, deleteUserById,
+};
