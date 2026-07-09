@@ -28,10 +28,15 @@ app.use(helmet({
 const allowedOrigins = [
   process.env.CLIENT_URL || 'http://localhost:8081',
   process.env.ADMIN_URL  || 'http://localhost:5173',
-];
+].filter(Boolean);
+
 app.use(cors({
-  origin: (origin, cb) =>
-    (!origin || allowedOrigins.includes(origin) ? cb(null, true) : cb(new Error('Not allowed by CORS'))),
+  origin: (origin, cb) => {
+    if (!origin) return cb(null, true);
+    if (process.env.CLIENT_URL === '*') return cb(null, true);
+    if (allowedOrigins.includes(origin)) return cb(null, true);
+    cb(new Error('Not allowed by CORS'));
+  },
   credentials: true,
 }));
 

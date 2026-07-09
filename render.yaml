@@ -32,6 +32,8 @@ services:
         value: 7d
       - key: CLIENT_URL
         value: "*"
+      - key: ADMIN_URL
+        value: https://axonlink-drive-admin.onrender.com
       - key: APP_URL
         sync: false  # À remplir manuellement après déploiement
       # MyNita — à remplir avec les vraies clés
