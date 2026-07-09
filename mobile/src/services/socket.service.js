@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getDevSocketUrl } from '../utils/devHost';
 
 const PROD_URL = 'https://axonlink-drive-api.onrender.com';
-const SOCKET_URL = __DEV__ ? getDevSocketUrl(5000) : PROD_URL;
+const SOCKET_URL = __DEV__ && process.env.EXPO_PUBLIC_USE_LOCAL === 'true' ? getDevSocketUrl(5000) : PROD_URL;
 
 let socket = null;
 let statusListeners = [];

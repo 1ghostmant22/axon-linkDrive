@@ -5,7 +5,9 @@ import Toast from 'react-native-toast-message';
 import { getDevApiUrl } from '../utils/devHost';
 
 const PROD_API = 'https://axonlink-drive-api.onrender.com/api/v1';
-const API_BASE_URL = __DEV__ ? getDevApiUrl(5000) : PROD_API;
+// En dev, utilise le backend local si disponible, sinon Render
+const LOCAL_API = getDevApiUrl(5000);
+const API_BASE_URL = __DEV__ && process.env.EXPO_PUBLIC_USE_LOCAL === 'true' ? LOCAL_API : PROD_API;
 
 const apiClient = axios.create({ baseURL: API_BASE_URL, timeout: 15000 });
 
