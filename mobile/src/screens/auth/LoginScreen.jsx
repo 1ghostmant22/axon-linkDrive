@@ -39,7 +39,7 @@ export default function LoginScreen({ navigation }) {
   const { sendOtp, verifyOtp, setUser } = useAuthStore();
 
   const handlePasswordLogin = async () => {
-    if (phone.replace(/\s/g, '').length < 8) return Alert.alert('Numéro invalide', 'Entrez un numéro valide.');
+    if (phone.replace(/\D/g, '').length < 8) return Alert.alert('Numéro invalide', 'Entrez un numéro valide.');
     if (!password)                           return Alert.alert('Champ manquant', 'Entrez votre mot de passe.');
     setLoading(true);
     try {
@@ -60,12 +60,13 @@ export default function LoginScreen({ navigation }) {
         Alert.alert('Identifiants incorrects', res?.message || 'Numéro ou mot de passe invalide.');
       }
     } catch (e) {
-      Alert.alert('Erreur', e?.message || 'Impossible de se connecter.');
+      const detail = e?.errors?.[0]?.message;
+      Alert.alert('Erreur', detail || e?.message || 'Impossible de se connecter.');
     } finally { setLoading(false); }
   };
 
   const handleSendOtp = async () => {
-    if (phone.replace(/\s/g, '').length < 8) return Alert.alert('Numéro invalide', 'Entrez un numéro valide.');
+    if (phone.replace(/\D/g, '').length < 8) return Alert.alert('Numéro invalide', 'Entrez un numéro valide.');
     setLoading(true);
     try {
       const res = await sendOtp(withCountryCode(phone));
@@ -76,7 +77,8 @@ export default function LoginScreen({ navigation }) {
         Alert.alert('Erreur', res?.message || 'Impossible d\'envoyer le code.');
       }
     } catch (e) {
-      Alert.alert('Erreur', e?.message || 'Une erreur est survenue.');
+      const detail = e?.errors?.[0]?.message;
+      Alert.alert('Erreur', detail || e?.message || 'Une erreur est survenue.');
     } finally { setLoading(false); }
   };
 

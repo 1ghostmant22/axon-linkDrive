@@ -189,7 +189,7 @@ export default function RegisterScreen({ navigation }) {
     if (!firstName.trim())  return 'Le prénom est requis.';
     if (!lastName.trim())   return 'Le nom est requis.';
     if (phone.replace(/\D/g, '').length < 8) return 'Numéro de téléphone invalide.';
-    if (password.length < 6) return 'Mot de passe trop court (min. 6 caractères).';
+    if (password.length < 8) return 'Mot de passe trop court (min. 8 caractères).';
     if (password !== confirm) return 'Les mots de passe ne correspondent pas.';
     if (role === 'DRIVER') {
       if (!licenseType)            return 'Sélectionnez le type de permis.';

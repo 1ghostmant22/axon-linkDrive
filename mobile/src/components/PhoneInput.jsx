@@ -37,7 +37,7 @@ export default function PhoneInput({ value, onChangeText, style, containerStyle,
 }
 
 export const withCountryCode = (localNumber) =>
-  COUNTRY_CODE + localNumber.replace(/\s/g, '');
+  COUNTRY_CODE + localNumber.replace(/\D/g, '');
 
 const s = StyleSheet.create({
   container: {

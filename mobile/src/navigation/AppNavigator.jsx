@@ -2,13 +2,14 @@ import React, { useEffect, useState, useRef } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { View, Text, ActivityIndicator, AppState } from 'react-native';
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuthStore } from '../store/auth.store';
 import { connectSocket } from '../services/socket.service';
 import { useI18n } from '../i18n';
 
 // Auth Screens
+import SplashScreen from '../screens/auth/SplashScreen';
 import LoginScreen from '../screens/auth/LoginScreen';
 import RegisterScreen from '../screens/auth/RegisterScreen';
 import ProfileSetupScreen from '../screens/auth/ProfileSetupScreen';
@@ -118,13 +119,7 @@ export default function AppNavigator({ navigationRef }) {
   }, [isAuthenticated]);
 
   if (bootstrapping) {
-    return (
-      <View style={{ flex:1, backgroundColor:'#1A1A2E', alignItems:'center', justifyContent:'center' }}>
-        <Text style={{ color:'#E8593C', fontSize:28, fontWeight:'bold' }}>AXON</Text>
-        <Text style={{ color:'white',   fontSize:28, fontWeight:'bold' }}>LINK Drive</Text>
-        <ActivityIndicator color="#E8593C" style={{ marginTop:24 }} />
-      </View>
-    );
+    return <SplashScreen />;
   }
 
   if (showOnboarding) {
