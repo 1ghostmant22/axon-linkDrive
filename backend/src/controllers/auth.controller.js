@@ -29,17 +29,20 @@ const sendOtp = async (req, res, next) => {
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
     await prisma.otpCode.create({ data: { userId: user.id, code: hashOtp(code), expiresAt } });
 
-    const isDevOrTest = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test';
-    if (!isDevOrTest) {
+    // Les vrais SIDs Twilio commencent toujours par "AC"
+    const twilioReady = process.env.TWILIO_ACCOUNT_SID?.startsWith('AC') &&
+      process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_PHONE_NUMBER;
+
+    if (twilioReady) {
       await sendSms(phone, `Votre code Axon Link Drive: ${code}`);
     } else {
-      console.log(`[DEV/TEST] OTP pour ${phone}: ${code}`);
+      console.log(`[NO-SMS] OTP pour ${phone}: ${code}`);
     }
 
     res.json({
       success: true,
-      message: 'Code envoyé',
-      ...(isDevOrTest && { devCode: code }),
+      message: twilioReady ? 'Code envoyé par SMS' : 'Code généré (SMS non configuré)',
+      ...(!twilioReady && { devCode: code }),
     });
   } catch (err) { next(err); }
 };
