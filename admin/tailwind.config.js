@@ -14,14 +14,23 @@ export default {
         '4xl':  ['2.25rem',  { lineHeight: '2.6rem' }],
       },
       colors: {
-        surface:  { DEFAULT: '#0b0b14', card: '#111122', hover: '#1a1a30' },
-        line:     '#1e1e3a',
-        fg:       { DEFAULT: '#eeeef5', muted: '#6b6b80' },
-        accent:   { DEFAULT: '#E8593C', dark: '#c94428', light: '#ff6f52' },
-        success:  '#22c55e',
-        warning:  '#f59e0b',
-        danger:   '#ef4444',
-        info:     '#3b82f6',
+        // Tokens dynamiques — switchent avec data-theme sur <html>
+        surface: {
+          DEFAULT: 'rgb(var(--surface) / <alpha-value>)',
+          card:    'rgb(var(--surface-card) / <alpha-value>)',
+          hover:   'rgb(var(--surface-hover) / <alpha-value>)',
+        },
+        line:  'rgb(var(--line) / <alpha-value>)',
+        fg: {
+          DEFAULT: 'rgb(var(--fg) / <alpha-value>)',
+          muted:   'rgb(var(--fg-muted) / <alpha-value>)',
+        },
+        // Tokens fixes (identiques en clair et sombre)
+        accent:  { DEFAULT: '#E8593C', dark: '#c94428', light: '#ff6f52' },
+        success: '#22c55e',
+        warning: '#f59e0b',
+        danger:  '#ef4444',
+        info:    '#3b82f6',
       },
       borderRadius: { xl: '12px', '2xl': '16px' },
       animation: {

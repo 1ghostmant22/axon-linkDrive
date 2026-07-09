@@ -6,30 +6,49 @@
 
 * { box-sizing: border-box; }
 
-html {
-  font-size: 17px;
+html { font-size: 17px; }
+
+/* ── Thème sombre (défaut) ─────────────────── */
+:root {
+  --surface:       11 11 20;
+  --surface-card:  17 17 34;
+  --surface-hover: 26 26 48;
+  --line:          30 30 58;
+  --fg:            238 238 245;
+  --fg-muted:      107 107 128;
+}
+
+/* ── Thème clair ───────────────────────────── */
+:root[data-theme="light"] {
+  --surface:       246 246 251;
+  --surface-card:  255 255 255;
+  --surface-hover: 238 238 245;
+  --line:          220 220 232;
+  --fg:            17 17 40;
+  --fg-muted:      110 110 130;
 }
 
 body {
-  background: #0b0b14;
-  color: #eeeef5;
+  background: rgb(var(--surface));
+  color: rgb(var(--fg));
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-size: 1rem;
+  transition: background-color 0.2s ease, color 0.15s ease;
 }
 
 /* ── Scrollbar ───────────────────────────── */
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #2a2a45; border-radius: 10px; }
-::-webkit-scrollbar-thumb:hover { background: #3a3a55; }
+::-webkit-scrollbar-thumb { background: rgb(var(--line)); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: rgb(var(--fg-muted) / 0.4); }
 
 /* ── Spin loader ─────────────────────────── */
 @keyframes spin { to { transform: rotate(360deg); } }
 .loader {
   width: 28px; height: 28px;
-  border: 2.5px solid #1e1e3a;
+  border: 2.5px solid rgb(var(--line));
   border-top-color: #E8593C;
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
@@ -37,7 +56,7 @@ body {
 
 /* ── Table hover ─────────────────────────── */
 .table-row-hover { transition: background 0.15s ease; }
-.table-row-hover:hover { background: rgba(255,255,255,0.02); }
+.table-row-hover:hover { background: rgb(var(--surface-hover) / 0.6); }
 
 /* ── Input focus ring ────────────────────── */
 input:focus, select:focus {
@@ -46,10 +65,11 @@ input:focus, select:focus {
   box-shadow: 0 0 0 2px rgba(232, 89, 60, 0.15);
 }
 
-/* ── Recharts tooltip override ───────────── */
+/* ── Recharts tooltip ────────────────────── */
 .recharts-default-tooltip {
-  background: #111122 !important;
-  border: 1px solid #1e1e3a !important;
+  background: rgb(var(--surface-card)) !important;
+  border: 1px solid rgb(var(--line)) !important;
   border-radius: 10px !important;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.4) !important;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.2) !important;
+  color: rgb(var(--fg)) !important;
 }

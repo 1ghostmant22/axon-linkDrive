@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Axon Link Drive — Admin</title>
+  <script>
+    // Applique le thème avant le rendu pour éviter le flash
+    const t = localStorage.getItem('theme') || 'dark';
+    document.documentElement.dataset.theme = t;
+  </script>
 </head>
 <body>
   <div id="root"></div>

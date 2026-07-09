@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall, Tag, AlertTriangle, FileText, Settings, Megaphone, MessageSquareWarning, Trophy, Map, Gauge, CreditCard, BarChart2, BellRing, ShieldAlert } from 'lucide-react';
+import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall, Tag, AlertTriangle, FileText, Settings, Megaphone, MessageSquareWarning, Trophy, Map, Gauge, CreditCard, BarChart2, BellRing, ShieldAlert, Sun, Moon } from 'lucide-react';
+import { ThemeProvider, useTheme } from './contexts/ThemeContext';
 import Dashboard     from './pages/Dashboard';
 import Drivers       from './pages/Drivers';
 import Reviews       from './pages/Reviews';
@@ -124,11 +125,19 @@ function Sidebar({ onLogout }) {
 function Header() {
   const { pathname } = useLocation();
   const title = PAGE_TITLES[pathname] || 'Axon Link Drive';
+  const { theme, toggleTheme } = useTheme();
 
   return (
     <header className="h-14 border-b border-line flex items-center px-6 shrink-0 bg-surface-card/50 backdrop-blur-sm">
       <h1 className="text-fg font-semibold text-base">{title}</h1>
       <div className="ml-auto flex items-center gap-3">
+        <button
+          onClick={toggleTheme}
+          title={theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'}
+          className="w-8 h-8 rounded-lg flex items-center justify-center text-fg-muted hover:text-fg hover:bg-surface-hover transition-all"
+        >
+          {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+        </button>
         <div className="w-8 h-8 rounded-full bg-accent/15 flex items-center justify-center">
           <span className="text-accent text-xs font-bold">AD</span>
         </div>
@@ -149,7 +158,7 @@ function Layout({ children, onLogout }) {
   );
 }
 
-export default function App() {
+function AppInner() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [checking, setChecking] = useState(true);
 
@@ -206,5 +215,13 @@ export default function App() {
         </Routes>
       </Layout>
     </BrowserRouter>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AppInner />
+    </ThemeProvider>
   );
 }
