@@ -62,7 +62,6 @@ services:
   - type: web
     name: axonlink-drive-admin
     runtime: static
-    plan: free
     rootDir: admin
     buildCommand: npm install && npm run build
     staticPublishPath: dist
