@@ -59,7 +59,7 @@ const WEB_CSS = `
     transform-origin:center;
   }
 
-  .axon-scroll  { position:relative; z-index:1; min-height:100vh; box-sizing:border-box; display:flex; align-items:center; justify-content:center; padding:24px 16px 40px; }
+  .axon-scroll  { position:relative; z-index:1; min-height:100vh; box-sizing:border-box; display:flex; align-items:center; justify-content:center; padding:24px 16px; }
   .axon-inner   { width:100%; max-width:440px; }
   /* Réduire les paddings RN Web sur web */
   .axon-inner input { font-size:14px !important; }
@@ -436,7 +436,7 @@ export default function LoginScreen({ navigation }) {
           .axon-login-btn:disabled { opacity:.55; box-shadow:none; }
         `}</style>
 
-        <div style={{ position: 'relative', minHeight: '100vh', backgroundColor: BG, overflowX: 'hidden' }}>
+        <div style={{ position: 'relative', height: '100vh', overflowY: 'auto', backgroundColor: BG }}>
           <WebBackground />
           <div className="axon-scroll">
             <div className="axon-inner">
