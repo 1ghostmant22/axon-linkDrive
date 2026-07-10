@@ -67,7 +67,7 @@ export default function WalletScreen({ navigation }) {
           <Text style={{ color: 'white', fontSize: f(20), fontWeight: 'bold' }}>Mon portefeuille</Text>
         </View>
 
-        <ScrollView style={Platform.OS !== 'web' ? { flex: 1 } : undefined} contentContainerStyle={{ padding: 20 }} keyboardShouldPersistTaps="handled">
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20 }} keyboardShouldPersistTaps="handled">
           {/* Balance card */}
           <View style={{ backgroundColor: '#E8593C', borderRadius: 24, padding: 28, alignItems: 'center', marginBottom: 28, shadowColor: '#E8593C', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.35, shadowRadius: 16, elevation: 8 }}>
             <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: f(13), marginBottom: 8, fontWeight: '500', letterSpacing: 0.5 }}>SOLDE DISPONIBLE</Text>

@@ -483,13 +483,16 @@ export default function RegisterScreen({ navigation }) {
         `}</style>
         <WebAnimatedBg />
         <div style={{
-          minHeight: '100vh', background: 'transparent',
-          display: 'flex', flexDirection: 'column', alignItems: 'center',
-          padding: '24px 16px 60px', boxSizing: 'border-box', position: 'relative', zIndex: 1,
-          overflowY: 'auto',
+          height: '100vh', overflowY: 'auto', background: 'transparent',
+          boxSizing: 'border-box', position: 'relative', zIndex: 1,
         }}>
-          <div style={{ width: '100%', maxWidth: 480 }}>
-            {body}
+          <div style={{
+            display: 'flex', flexDirection: 'column', alignItems: 'center',
+            padding: '24px 16px 60px', boxSizing: 'border-box', minHeight: '100%',
+          }}>
+            <div style={{ width: '100%', maxWidth: 480 }}>
+              {body}
+            </div>
           </div>
         </div>
       </>

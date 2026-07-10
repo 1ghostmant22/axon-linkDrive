@@ -46,7 +46,7 @@ export default function PassengerRatingScreen({ route, navigation }) {
 
   return (
     <ScreenLayout navigation={navigation} title="Évaluer le passager" bgColor="#0D0D1A">
-    <ScrollView style={Platform.OS !== 'web' ? { flex: 1 } : undefined} contentContainerStyle={styles.content}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <View style={styles.iconBg}>
           <Ionicons name="person" size={32} color={COLORS.accent} />

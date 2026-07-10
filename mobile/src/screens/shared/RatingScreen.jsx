@@ -99,7 +99,7 @@ export default function RatingScreen({ route, navigation }) {
 
   return (
     <ScreenLayout navigation={navigation} title="Évaluation" bgColor="#0D0D1A">
-      <ScrollView style={Platform.OS !== 'web' ? { flex: 1 } : undefined} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
 
         {/* En-tête */}
         <View style={s.header}>

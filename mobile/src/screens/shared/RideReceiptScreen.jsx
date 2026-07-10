@@ -37,7 +37,7 @@ export default function RideReceiptScreen({ navigation, route }) {
 
   return (
     <ScreenLayout navigation={navigation} title="Reçu de course" bgColor="#1A1A2E">
-      <ScrollView style={Platform.OS !== 'web' ? { flex: 1 } : undefined} contentContainerStyle={{ padding: 20 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20 }}>
         {/* Header */}
         <View style={{ alignItems: 'center', marginBottom: 24 }}>
           <View style={{

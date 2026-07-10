@@ -64,7 +64,7 @@ export default function ProfileSetupScreen({ navigation }) {
 
   return (
     <SafeAreaView style={[{ flex:1, backgroundColor:'#1A1A2E' }, Platform.OS === 'web' && { overflow: 'scroll' }]}>
-      <ScrollView style={Platform.OS !== 'web' ? { flex: 1 } : undefined} contentContainerStyle={{ padding: 20 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20 }}>
         <Text style={{ color:'white', fontSize:22, fontWeight:'bold', marginBottom:4 }}>Créer mon profil</Text>
         <Text style={{ color:'#8A8A9A', fontSize:13, marginBottom:24 }}>Dernière étape avant de commencer</Text>
 

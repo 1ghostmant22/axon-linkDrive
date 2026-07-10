@@ -153,7 +153,7 @@ export default function DriverProfileScreen({ navigation, route }) {
 
   return (
     <ScreenLayout navigation={navigation} title="Profil chauffeur" bgColor={C.bg}>
-      <ScrollView style={Platform.OS !== 'web' ? { flex: 1 } : undefined} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
 
         {/* Header profil */}
         <View style={s.profileHeader}>

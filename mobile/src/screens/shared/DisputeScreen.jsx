@@ -38,7 +38,7 @@ export default function DisputeScreen({ navigation, route }) {
 
   return (
     <ScreenLayout navigation={navigation} title="Signaler un litige" bgColor="#1A1A2E">
-      <ScrollView style={Platform.OS !== 'web' ? { flex: 1 } : undefined} keyboardShouldPersistTaps="handled">
+      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled">
         <View style={{ padding: 20 }}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginBottom: 16 }}>
             <Text style={{ color: '#8A8A9A', fontSize: f(14) }}>← Retour</Text>

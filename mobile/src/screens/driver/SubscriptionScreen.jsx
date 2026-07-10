@@ -116,7 +116,7 @@ export default function SubscriptionScreen({ navigation }) {
 
   return (
     <ScreenLayout navigation={navigation} title="Abonnement" bgColor={C.bg}>
-      <ScrollView style={Platform.OS !== 'web' ? { flex: 1 } : undefined} contentContainerStyle={s.content}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={s.content}>
         <Text style={s.pageTitle}>Mon Abonnement</Text>
 
         {/* Statut */}

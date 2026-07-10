@@ -117,7 +117,7 @@ export default function RidePaymentScreen({ navigation, route }) {
 
   return (
     <ScreenLayout navigation={navigation} title="Paiement">
-      <ScrollView style={Platform.OS !== 'web' ? { flex: 1 } : undefined} contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
 
         {/* Header */}
         <View style={s.header}>
