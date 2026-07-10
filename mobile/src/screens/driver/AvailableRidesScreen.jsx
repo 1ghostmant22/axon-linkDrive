@@ -353,6 +353,14 @@ export default function AvailableRidesScreen({ navigation }) {
   useEffect(() => {
     (async () => {
       try {
+        if (Platform.OS === 'web') {
+          // Sur web, on ne peut pas utiliser expo-location pour s'enregistrer comme en ligne
+          // On charge juste les courses disponibles sans position GPS
+          setLoading(false);
+          const res = await apiClient.get('/rides/nearby', { params: { lat: 13.5137, lng: 2.1098, radius: 50 } });
+          if (res.success) setRides(res.data);
+          return;
+        }
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== 'granted') { setLoading(false); return; }
         const loc = await Location.getCurrentPositionAsync({});
@@ -417,11 +425,16 @@ export default function AvailableRidesScreen({ navigation }) {
       apiClient.patch('/users/me/availability', { isOnline: false }).catch(() => {});
     } else {
       try {
-        const loc = await Location.getCurrentPositionAsync({});
-        socket?.emit('driver:online', { lat: loc.coords.latitude, lng: loc.coords.longitude });
+        let lat = 13.5137, lng = 2.1098;
+        if (Platform.OS !== 'web') {
+          const loc = await Location.getCurrentPositionAsync({});
+          lat = loc.coords.latitude;
+          lng = loc.coords.longitude;
+        }
+        socket?.emit('driver:online', { lat, lng });
         setIsOnline(true);
         apiClient.patch('/users/me/availability', { isOnline: true }).catch(() => {});
-        const res = await apiClient.get('/rides/nearby', { params: { lat: loc.coords.latitude, lng: loc.coords.longitude, radius: 30 } });
+        const res = await apiClient.get('/rides/nearby', { params: { lat, lng, radius: Platform.OS === 'web' ? 50 : 30 } });
         if (res.success) setRides(res.data);
       } catch {}
     }
