@@ -444,7 +444,7 @@ export default function LoginScreen({ navigation }) {
           position: 'relative', overflowX: 'hidden',
         }}>
           <WebBackground />
-          <div style={{ width: '100%', maxWidth: 420, position: 'relative', zIndex: 1 }}>
+          <div style={{ width: '100%', maxWidth: 360, position: 'relative', zIndex: 1 }}>
 
               {/* Logo */}
               <div className="axon-logo-in" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 18, marginTop: 0 }}>
@@ -454,7 +454,7 @@ export default function LoginScreen({ navigation }) {
 
               {/* Carte */}
               <div className="axon-card-in" style={{
-                background: CARD, borderRadius: 20, padding: '22px 24px',
+                background: CARD, borderRadius: 18, padding: '18px 20px',
                 border: `1.5px solid ${BORDER2}`, marginBottom: 12,
                 boxShadow: '0 14px 40px #00000070',
                 position: 'relative', overflow: 'hidden',
