@@ -13,6 +13,7 @@ import { connectSocket } from '../../services/socket.service';
 import apiClient from '../../api/client';
 import { f } from '../../theme/fonts';
 import PhoneInput, { withCountryCode } from '../../components/PhoneInput';
+import { WebAnimatedBg, WEB_ANIMATED_CSS } from '../../components/WebAnimatedBg';
 
 const C = {
   bg:      '#08080F',
@@ -327,7 +328,7 @@ export default function RegisterScreen({ navigation }) {
               style={[s.inputText, { flex: 1 }, webInputReset]}
               value={password}
               onChangeText={setPassword}
-              placeholder="Min. 6 caractères"
+              placeholder="Min. 8 caractères"
               placeholderTextColor={C.muted}
               secureTextEntry={!showPassword}
               autoCapitalize="none"
@@ -475,11 +476,23 @@ export default function RegisterScreen({ navigation }) {
 
   if (Platform.OS === 'web') {
     return (
-      <div style={{ height: '100vh', overflowY: 'auto', backgroundColor: C.bg, boxSizing: 'border-box' }}>
-        <div style={{ padding: '20px', paddingBottom: '60px' }}>
-          {body}
+      <>
+        <style>{`
+          ${WEB_ANIMATED_CSS}
+          .reg-input-box input { font-size:15px !important; outline:none; background:transparent; border:none; }
+        `}</style>
+        <WebAnimatedBg />
+        <div style={{
+          minHeight: '100vh', background: 'transparent',
+          display: 'flex', flexDirection: 'column', alignItems: 'center',
+          padding: '24px 16px 60px', boxSizing: 'border-box', position: 'relative', zIndex: 1,
+          overflowY: 'auto',
+        }}>
+          <div style={{ width: '100%', maxWidth: 480 }}>
+            {body}
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { WebAnimatedBg, WEB_ANIMATED_CSS } from '../../components/WebAnimatedBg';
 import {
   View, Text, TextInput, TouchableOpacity, Alert,
   StyleSheet, ActivityIndicator, ScrollView,
@@ -24,50 +25,16 @@ const FG      = '#F0F0FA';
 const MUTED   = '#5A5A72';
 const BORDER2 = '#252540';
 
-// ─────────────────────────────────────────────────────────────
-//  WEB : fond animé via CSS pur (zéro JS, GPU uniquement)
-// ─────────────────────────────────────────────────────────────
-const WEB_CSS = `
-  @keyframes axon-float1  { 0%,100%{transform:translateY(0) scale(1)}   50%{transform:translateY(-22px) scale(1.06)} }
-  @keyframes axon-float2  { 0%,100%{transform:translateY(0) scale(1)}   50%{transform:translateY(18px)  scale(0.94)} }
-  @keyframes axon-float3  { 0%,100%{transform:translateX(0)}             50%{transform:translateX(14px)} }
-  @keyframes axon-rise    {
-    0%   { transform:translateY(0);   opacity:0   }
-    8%   { opacity:0.65 }
-    90%  { opacity:0.2 }
-    100% { transform:translateY(-95vh); opacity:0 }
-  }
-  @keyframes axon-pulse   { 0%,100%{transform:scale(0.5);opacity:0.5} 100%{transform:scale(1.8);opacity:0} }
-  @keyframes axon-spin    { to{transform:rotate(360deg)} }
+// CSS spécifique au login (entrées, bouton, animations de carte)
+const LOGIN_CSS = `
   @keyframes axon-card-in { from{opacity:0;transform:translateY(40px)} to{opacity:1;transform:translateY(0)} }
   @keyframes axon-logo-in { from{opacity:0;transform:scale(0.8)}       to{opacity:1;transform:scale(1)}    }
   @keyframes axon-form-in { from{opacity:0}                             to{opacity:1}                       }
   @keyframes axon-shimmer { 0%{transform:translateX(-100%) skewX(-18deg)} 100%{transform:translateX(300%) skewX(-18deg)} }
-
-  .axon-bg    { position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:0; background:#08080F; }
-  .axon-orb1  { position:absolute; width:500px; height:500px; border-radius:50%; background:${ACCENT}50; top:-150px; right:-130px; animation:axon-float1 7s ease-in-out infinite; filter:blur(80px); }
-  .axon-orb2  { position:absolute; width:350px; height:350px; border-radius:50%; background:#3B8BD448;  bottom:20px; left:-100px;  animation:axon-float2 9s ease-in-out infinite; filter:blur(70px); }
-  .axon-orb3  { position:absolute; width:250px; height:250px; border-radius:50%; background:${ACCENT}38; top:40%;  left:-50px;   animation:axon-float3 11s ease-in-out infinite; filter:blur(55px); }
-
-  .axon-particle {
-    position:absolute; border-radius:50%;
-    animation:axon-rise linear infinite;
-  }
-  .axon-ring {
-    position:absolute; border-radius:50%; border:1.5px solid;
-    animation:axon-pulse 2s ease-out infinite;
-    transform-origin:center;
-  }
-
-  .axon-scroll  { position:relative; z-index:1; min-height:100vh; box-sizing:border-box; display:flex; align-items:center; justify-content:center; padding:24px 16px; }
-  .axon-inner   { width:100%; max-width:440px; }
-  /* Réduire les paddings RN Web sur web */
-  .axon-inner input { font-size:14px !important; }
-  .axon-inner span  { font-size:13px; }
-  .axon-card-in { animation:axon-card-in 0.55s cubic-bezier(.22,1,.36,1) 0.25s both; }
-  .axon-logo-in { animation:axon-logo-in 0.55s cubic-bezier(.22,1,.36,1) both; }
-  .axon-form-in { animation:axon-form-in 0.4s ease 0.55s both; }
-
+  .axon-card-in     { animation:axon-card-in 0.55s cubic-bezier(.22,1,.36,1) 0.25s both; }
+  .axon-logo-in     { animation:axon-logo-in 0.55s cubic-bezier(.22,1,.36,1) both; }
+  .axon-form-in     { animation:axon-form-in 0.4s ease 0.55s both; }
+  .axon-logo-in img { border-radius:10px; }
   .axon-btn-shimmer {
     position:absolute; inset:0;
     background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.18) 50%,transparent 60%);
@@ -75,62 +42,6 @@ const WEB_CSS = `
     pointer-events:none;
   }
 `;
-
-// Particules web : données statiques générées une seule fois
-const WEB_PARTICLES = Array.from({ length: 12 }, (_, i) => ({
-  left:     `${(i * 8.3 + Math.sin(i * 1.7) * 8) % 100}%`,
-  bottom:   `${(i * 7.1) % 30}%`,
-  width:    `${3 + (i % 4)}px`,
-  height:   `${3 + (i % 4)}px`,
-  color:    i % 3 === 0 ? ACCENT : i % 3 === 1 ? `${ACCENT}88` : '#ffffff28',
-  duration: `${4 + (i % 5)}s`,
-  delay:    `${(i * 0.45) % 4}s`,
-}));
-
-function WebBackground() {
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const id = 'axon-login-css';
-    if (!document.getElementById(id)) {
-      const el = document.createElement('style');
-      el.id = id;
-      el.textContent = WEB_CSS;
-      document.head.appendChild(el);
-    }
-    return () => {};
-  }, []);
-
-  return (
-    <div className="axon-bg">
-      <div className="axon-orb1" />
-      <div className="axon-orb2" />
-      <div className="axon-orb3" />
-
-      {/* Anneaux pulsants derrière le logo */}
-      <div style={{ position: 'absolute', top: '13%', left: '50%', transform: 'translate(-50%,-50%)' }}>
-        {[0, 600, 1200].map((d, i) => (
-          <div key={i} className="axon-ring" style={{
-            width: 160, height: 160,
-            top: -80, left: -80,
-            borderColor: `${ACCENT}${i === 0 ? '55' : i === 1 ? '38' : '22'}`,
-            animationDelay: `${d}ms`,
-          }} />
-        ))}
-      </div>
-
-      {/* Particules montantes */}
-      {WEB_PARTICLES.map((p, i) => (
-        <div key={i} className="axon-particle" style={{
-          left: p.left, bottom: p.bottom,
-          width: p.width, height: p.height,
-          background: p.color,
-          animationDuration: p.duration,
-          animationDelay: p.delay,
-        }} />
-      ))}
-    </div>
-  );
-}
 
 // ─────────────────────────────────────────────────────────────
 //  NATIVE : particules légères (6 au lieu de 14)
@@ -421,7 +332,8 @@ export default function LoginScreen({ navigation }) {
     return (
       <>
         <style>{`
-          ${WEB_CSS}
+          ${WEB_ANIMATED_CSS}
+          ${LOGIN_CSS}
           .axon-login-btn {
             display:flex; align-items:center; justify-content:center;
             position:relative; overflow:hidden;
@@ -434,10 +346,9 @@ export default function LoginScreen({ navigation }) {
           .axon-login-btn:hover  { transform:scale(0.98); box-shadow:0 4px 10px ${ACCENT}44; }
           .axon-login-btn:active { transform:scale(0.95); }
           .axon-login-btn:disabled { opacity:.55; box-shadow:none; }
-          .axon-logo-in img { border-radius:10px; }
         `}</style>
 
-        <WebBackground />
+        <WebAnimatedBg rings ringsTop="13%" />
         <div style={{
           minHeight: '100vh', display: 'flex', flexDirection: 'column',
           alignItems: 'center', justifyContent: 'center',
