@@ -12,13 +12,25 @@ const C = {
   border2: '#252540',
 };
 
+// SVG du drapeau nigérien pour web (Windows ne rend pas les emoji drapeaux)
+function NigerFlagSVG() {
+  return (
+    <svg width="24" height="16" viewBox="0 0 30 20" style={{ marginRight: 8, borderRadius: 2, flexShrink: 0 }}>
+      <rect width="10" height="20" fill="#E05206"/>
+      <rect x="10" width="10" height="20" fill="#FFFFFF"/>
+      <rect x="20" width="10" height="20" fill="#009A44"/>
+      <circle cx="15" cy="10" r="3.5" fill="#E05206"/>
+    </svg>
+  );
+}
+
 export default function PhoneInput({ value, onChangeText, style, containerStyle, bgColor, ...props }) {
   const [focused, setFocused] = useState(false);
   const bg = bgColor || C.card2;
 
   return (
     <View style={[s.container, { backgroundColor: bg }, focused && s.focused, containerStyle]}>
-      <Text style={s.flag}>🇳🇪</Text>
+      {Platform.OS === 'web' ? <NigerFlagSVG /> : <Text style={s.flag}>🇳🇪</Text>}
       <Text style={s.code}>{COUNTRY_CODE}</Text>
       <View style={s.sep} />
       <TextInput

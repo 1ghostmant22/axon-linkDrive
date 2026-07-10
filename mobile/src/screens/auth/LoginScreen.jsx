@@ -45,9 +45,9 @@ const WEB_CSS = `
   @keyframes axon-shimmer { 0%{transform:translateX(-100%) skewX(-18deg)} 100%{transform:translateX(300%) skewX(-18deg)} }
 
   .axon-bg    { position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:0; background:#08080F; }
-  .axon-orb1  { position:absolute; width:420px; height:420px; border-radius:50%; background:${ACCENT}30; top:-110px; right:-110px; animation:axon-float1 7s ease-in-out infinite; filter:blur(60px); }
-  .axon-orb2  { position:absolute; width:280px; height:280px; border-radius:50%; background:#3B8BD428;  bottom:40px; left:-80px;   animation:axon-float2 9s ease-in-out infinite; filter:blur(50px); }
-  .axon-orb3  { position:absolute; width:200px; height:200px; border-radius:50%; background:${ACCENT}1E; top:42%;  left:-40px;   animation:axon-float3 11s ease-in-out infinite; filter:blur(40px); }
+  .axon-orb1  { position:absolute; width:500px; height:500px; border-radius:50%; background:${ACCENT}50; top:-150px; right:-130px; animation:axon-float1 7s ease-in-out infinite; filter:blur(80px); }
+  .axon-orb2  { position:absolute; width:350px; height:350px; border-radius:50%; background:#3B8BD448;  bottom:20px; left:-100px;  animation:axon-float2 9s ease-in-out infinite; filter:blur(70px); }
+  .axon-orb3  { position:absolute; width:250px; height:250px; border-radius:50%; background:${ACCENT}38; top:40%;  left:-50px;   animation:axon-float3 11s ease-in-out infinite; filter:blur(55px); }
 
   .axon-particle {
     position:absolute; border-radius:50%;
@@ -441,10 +441,10 @@ export default function LoginScreen({ navigation }) {
         <div style={{
           minHeight: '100vh', display: 'flex', flexDirection: 'column',
           alignItems: 'center', justifyContent: 'center',
-          backgroundColor: BG, padding: '24px 16px', boxSizing: 'border-box',
+          background: 'transparent', padding: '24px 16px', boxSizing: 'border-box',
           position: 'relative',
         }}>
-          <div style={{ width: '100%', maxWidth: 300, position: 'relative', zIndex: 1 }}>
+          <div style={{ width: '100%', maxWidth: 350, position: 'relative', zIndex: 1 }}>
 
               {/* Logo */}
               <div className="axon-logo-in" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 18, marginTop: 0 }}>
