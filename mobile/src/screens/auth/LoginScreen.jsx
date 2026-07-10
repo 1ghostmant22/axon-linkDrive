@@ -45,9 +45,9 @@ const WEB_CSS = `
   @keyframes axon-shimmer { 0%{transform:translateX(-100%) skewX(-18deg)} 100%{transform:translateX(300%) skewX(-18deg)} }
 
   .axon-bg    { position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:0; background:#08080F; }
-  .axon-orb1  { position:absolute; width:420px; height:420px; border-radius:50%; background:${ACCENT}0F; top:-110px; right:-110px; animation:axon-float1 7s ease-in-out infinite; }
-  .axon-orb2  { position:absolute; width:280px; height:280px; border-radius:50%; background:#3B8BD40A;  bottom:40px; left:-80px;   animation:axon-float2 9s ease-in-out infinite; }
-  .axon-orb3  { position:absolute; width:200px; height:200px; border-radius:50%; background:${ACCENT}07; top:42%;  left:-40px;   animation:axon-float3 11s ease-in-out infinite; }
+  .axon-orb1  { position:absolute; width:420px; height:420px; border-radius:50%; background:${ACCENT}30; top:-110px; right:-110px; animation:axon-float1 7s ease-in-out infinite; filter:blur(60px); }
+  .axon-orb2  { position:absolute; width:280px; height:280px; border-radius:50%; background:#3B8BD428;  bottom:40px; left:-80px;   animation:axon-float2 9s ease-in-out infinite; filter:blur(50px); }
+  .axon-orb3  { position:absolute; width:200px; height:200px; border-radius:50%; background:${ACCENT}1E; top:42%;  left:-40px;   animation:axon-float3 11s ease-in-out infinite; filter:blur(40px); }
 
   .axon-particle {
     position:absolute; border-radius:50%;
@@ -449,7 +449,10 @@ export default function LoginScreen({ navigation }) {
               {/* Logo */}
               <div className="axon-logo-in" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 18, marginTop: 0 }}>
                 <Image source={require('../../assets/logo.png')} style={{ width: 148, height: 64, borderRadius: 10 }} resizeMode="contain" />
-                <p style={{ color: MUTED, fontSize: 11, margin: '7px 0 0', letterSpacing: '1.8px', textTransform: 'uppercase' }}>Négociez votre course à Niamey</p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 7 }}>
+                  <span style={{ fontSize: 16 }}>🇳🇪</span>
+                  <p style={{ color: MUTED, fontSize: 11, margin: 0, letterSpacing: '1.8px', textTransform: 'uppercase' }}>Niamey, Niger</p>
+                </div>
               </div>
 
               {/* Carte */}
@@ -481,7 +484,7 @@ export default function LoginScreen({ navigation }) {
                 </div>
               )}
 
-              <p style={{ color: '#252540', fontSize: 11, textAlign: 'center', marginTop: 12 }}>Axon Link Drive • Niamey, Niger</p>
+              <p style={{ color: '#252540', fontSize: 11, textAlign: 'center', marginTop: 12 }}>🇳🇪 Axon Link Drive • Niamey, Niger</p>
 
           </div>
         </div>
