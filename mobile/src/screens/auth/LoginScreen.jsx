@@ -437,13 +437,13 @@ export default function LoginScreen({ navigation }) {
           .axon-logo-in img { border-radius:10px; }
         `}</style>
 
+        <WebBackground />
         <div style={{
           minHeight: '100vh', display: 'flex', flexDirection: 'column',
           alignItems: 'center', justifyContent: 'center',
           backgroundColor: BG, padding: '24px 16px', boxSizing: 'border-box',
-          position: 'relative', overflowX: 'hidden',
+          position: 'relative',
         }}>
-          <WebBackground />
           <div style={{ width: '100%', maxWidth: 320, position: 'relative', zIndex: 1 }}>
 
               {/* Logo */}
