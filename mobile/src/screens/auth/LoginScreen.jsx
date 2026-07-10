@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, Alert,
   StyleSheet, ActivityIndicator, ScrollView,
@@ -16,35 +16,156 @@ import Toast from 'react-native-toast-message';
 
 const { width, height } = Dimensions.get('window');
 
-const C = {
-  bg:      '#08080F',
-  card:    '#0F0F1C',
-  card2:   '#141425',
-  accent:  '#E8593C',
-  accent2: '#FF6B4A',
-  fg:      '#F0F0FA',
-  muted:   '#5A5A72',
-  border:  '#1A1A2E',
-  border2: '#252540',
-};
+const ACCENT  = '#E8593C';
+const ACCENT2 = '#FF6B4A';
+const BG      = '#08080F';
+const CARD    = '#0F0F1C';
+const CARD2   = '#141425';
+const FG      = '#F0F0FA';
+const MUTED   = '#5A5A72';
+const BORDER2 = '#252540';
 
-// ── Orbe animé ────────────────────────────────────────────────
-function Orb({ style, duration = 6000, delay = 0 }) {
-  const y = useRef(new Animated.Value(0)).current;
+// ─── Particule flottante ──────────────────────────────────────
+function Particle({ x, size, color, duration, delay, startY }) {
+  const y       = useRef(new Animated.Value(startY)).current;
+  const opacity = useRef(new Animated.Value(0)).current;
+  const scale   = useRef(new Animated.Value(0.4)).current;
+
   useEffect(() => {
-    const anim = Animated.loop(
+    const loop = Animated.loop(
       Animated.sequence([
         Animated.delay(delay),
-        Animated.timing(y, { toValue: -18, duration: duration / 2, useNativeDriver: true }),
-        Animated.timing(y, { toValue: 0,   duration: duration / 2, useNativeDriver: true }),
+        Animated.parallel([
+          Animated.timing(opacity, { toValue: 0.7, duration: 400, useNativeDriver: true }),
+          Animated.spring(scale,   { toValue: 1, tension: 80, friction: 6, useNativeDriver: true }),
+        ]),
+        Animated.parallel([
+          Animated.timing(y,       { toValue: startY - height * 0.7, duration, useNativeDriver: true }),
+          Animated.timing(opacity, {
+            toValue: 0, duration,
+            useNativeDriver: true,
+          }),
+        ]),
+        Animated.parallel([
+          Animated.timing(y,     { toValue: startY, duration: 0, useNativeDriver: true }),
+          Animated.timing(scale, { toValue: 0.4,    duration: 0, useNativeDriver: true }),
+        ]),
       ])
     );
-    anim.start();
-    return () => anim.stop();
+    loop.start();
+    return () => loop.stop();
   }, []);
-  return <Animated.View style={[style, { transform: [{ translateY: y }] }]} />;
+
+  return (
+    <Animated.View
+      style={{
+        position: 'absolute',
+        left: x,
+        top: 0,
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: color,
+        opacity,
+        transform: [{ translateY: y }, { scale }],
+      }}
+    />
+  );
 }
 
+// ─── Anneau pulsant ───────────────────────────────────────────
+function PulseRing({ size, color, delay = 0 }) {
+  const scale   = useRef(new Animated.Value(0.6)).current;
+  const opacity = useRef(new Animated.Value(0.5)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.delay(delay),
+        Animated.parallel([
+          Animated.timing(scale,   { toValue: 1.6, duration: 1800, useNativeDriver: true }),
+          Animated.timing(opacity, { toValue: 0,   duration: 1800, useNativeDriver: true }),
+        ]),
+        Animated.parallel([
+          Animated.timing(scale,   { toValue: 0.6, duration: 0, useNativeDriver: true }),
+          Animated.timing(opacity, { toValue: 0.5, duration: 0, useNativeDriver: true }),
+        ]),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, []);
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        width: size, height: size,
+        borderRadius: size / 2,
+        borderWidth: 1.5,
+        borderColor: color,
+        opacity,
+        transform: [{ scale }],
+      }}
+    />
+  );
+}
+
+// ─── Shimmer sur le bouton ────────────────────────────────────
+function ShimmerBtn({ onPress, onPressIn, onPressOut, disabled, loading, children, style }) {
+  const shimX   = useRef(new Animated.Value(-width)).current;
+  const btnScale = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (loading) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(shimX, { toValue: -width, duration: 0,    useNativeDriver: true }),
+        Animated.delay(2000),
+        Animated.timing(shimX, { toValue: width,  duration: 900,  useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [loading]);
+
+  const pressIn  = () => { Animated.spring(btnScale, { toValue: 0.96, useNativeDriver: true }).start(); onPressIn?.(); };
+  const pressOut = () => { Animated.spring(btnScale, { toValue: 1,    useNativeDriver: true }).start(); onPressOut?.(); };
+
+  return (
+    <Animated.View style={[{ transform: [{ scale: btnScale }] }]}>
+      <TouchableOpacity
+        onPress={onPress}
+        onPressIn={pressIn}
+        onPressOut={pressOut}
+        disabled={disabled}
+        activeOpacity={1}
+        style={[s.btn, disabled && s.btnOff, style]}
+      >
+        <Animated.View
+          pointerEvents="none"
+          style={[s.shimmer, { transform: [{ translateX: shimX }, { skewX: '-20deg' }] }]}
+        />
+        {loading
+          ? <ActivityIndicator color="#fff" size="small" />
+          : <Text style={s.btnText}>{children}</Text>}
+      </TouchableOpacity>
+    </Animated.View>
+  );
+}
+
+// ─── Données particules ───────────────────────────────────────
+const PARTICLES = Array.from({ length: 14 }, (_, i) => ({
+  x:        Math.random() * width,
+  size:     3 + Math.random() * 5,
+  color:    i % 3 === 0 ? ACCENT : i % 3 === 1 ? `${ACCENT}80` : '#ffffff30',
+  duration: 4000 + Math.random() * 5000,
+  delay:    Math.random() * 3000,
+  startY:   height * 0.5 + Math.random() * height * 0.5,
+}));
+
+// ─── Screen ───────────────────────────────────────────────────
 export default function LoginScreen({ navigation }) {
   const [mode,     setMode]     = useState('password');
   const [phone,    setPhone]    = useState('');
@@ -54,42 +175,63 @@ export default function LoginScreen({ navigation }) {
   const [loading,  setLoading]  = useState(false);
   const [focused,  setFocused]  = useState(null);
 
-  // Animations
-  const cardY     = useRef(new Animated.Value(60)).current;
-  const cardOpacity = useRef(new Animated.Value(0)).current;
-  const logoScale = useRef(new Animated.Value(0.7)).current;
-  const logoOpacity = useRef(new Animated.Value(0)).current;
-  const btnScale  = useRef(new Animated.Value(1)).current;
-
-  useEffect(() => {
-    Animated.parallel([
-      Animated.spring(logoScale,   { toValue: 1,    tension: 60, friction: 8,  useNativeDriver: true }),
-      Animated.timing(logoOpacity, { toValue: 1,    duration: 500,             useNativeDriver: true }),
-    ]).start();
-    Animated.parallel([
-      Animated.timing(cardOpacity, { toValue: 1, duration: 500, delay: 200,    useNativeDriver: true }),
-      Animated.spring(cardY,       { toValue: 0, tension: 50, friction: 10, delay: 200, useNativeDriver: true }),
-    ]).start();
-  }, []);
-
-  const onPressIn  = () => Animated.spring(btnScale, { toValue: 0.96, useNativeDriver: true }).start();
-  const onPressOut = () => Animated.spring(btnScale, { toValue: 1,    useNativeDriver: true }).start();
-
   const { sendOtp, verifyOtp, setUser } = useAuthStore();
 
+  // Animations d'entrée
+  const logoY       = useRef(new Animated.Value(-40)).current;
+  const logoOpacity = useRef(new Animated.Value(0)).current;
+  const logoScale   = useRef(new Animated.Value(0.75)).current;
+  const cardY       = useRef(new Animated.Value(80)).current;
+  const cardOpacity = useRef(new Animated.Value(0)).current;
+  const formOpacity = useRef(new Animated.Value(0)).current;
+
+  // Orbes de fond
+  const orb1Y = useRef(new Animated.Value(0)).current;
+  const orb2Y = useRef(new Animated.Value(0)).current;
+  const orb3X = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    // Orbes fond
+    Animated.loop(Animated.sequence([
+      Animated.timing(orb1Y, { toValue: -22, duration: 7000, useNativeDriver: true }),
+      Animated.timing(orb1Y, { toValue: 0,   duration: 7000, useNativeDriver: true }),
+    ])).start();
+    Animated.loop(Animated.sequence([
+      Animated.delay(1200),
+      Animated.timing(orb2Y, { toValue: 18,  duration: 9000, useNativeDriver: true }),
+      Animated.timing(orb2Y, { toValue: 0,   duration: 9000, useNativeDriver: true }),
+    ])).start();
+    Animated.loop(Animated.sequence([
+      Animated.timing(orb3X, { toValue: 15,  duration: 11000, useNativeDriver: true }),
+      Animated.timing(orb3X, { toValue: -15, duration: 11000, useNativeDriver: true }),
+    ])).start();
+
+    // Entrée logo
+    Animated.parallel([
+      Animated.spring(logoY,       { toValue: 0, tension: 50, friction: 10, useNativeDriver: true }),
+      Animated.timing(logoOpacity, { toValue: 1, duration: 600,             useNativeDriver: true }),
+      Animated.spring(logoScale,   { toValue: 1, tension: 60, friction: 8,  useNativeDriver: true }),
+    ]).start();
+
+    // Entrée carte avec délai
+    Animated.parallel([
+      Animated.spring(cardY,       { toValue: 0, tension: 45, friction: 10, delay: 250, useNativeDriver: true }),
+      Animated.timing(cardOpacity, { toValue: 1, duration: 500, delay: 250,             useNativeDriver: true }),
+    ]).start();
+
+    // Formulaire
+    Animated.timing(formOpacity, { toValue: 1, duration: 400, delay: 550, useNativeDriver: true }).start();
+  }, []);
+
+  // ── Handlers ──────────────────────────────────────────────
   const handlePasswordLogin = async () => {
     if (phone.replace(/\D/g, '').length < 8) return Alert.alert('Numéro invalide', 'Entrez un numéro valide.');
-    if (!password)                           return Alert.alert('Champ manquant', 'Entrez votre mot de passe.');
+    if (!password)                           return Alert.alert('Champ manquant',  'Entrez votre mot de passe.');
     setLoading(true);
     try {
       const res = await apiClient.post('/auth/login-password', { phone: withCountryCode(phone), password });
       if (res?.success) {
-        Toast.show({
-          type: 'success',
-          text1: 'Connexion réussie !',
-          text2: `Bon retour, ${res.user?.name?.split(' ')[0] || ''} 👋`,
-          visibilityTime: 2500,
-        });
+        Toast.show({ type: 'success', text1: 'Connexion réussie !', text2: `Bon retour, ${res.user?.name?.split(' ')[0] || ''} 👋`, visibilityTime: 2500 });
         await AsyncStorage.setItem('auth_token', res.token);
         await AsyncStorage.setItem('user_data', JSON.stringify(res.user));
         setUser(res.user);
@@ -99,8 +241,7 @@ export default function LoginScreen({ navigation }) {
         Alert.alert('Identifiants incorrects', res?.message || 'Numéro ou mot de passe invalide.');
       }
     } catch (e) {
-      const detail = e?.errors?.[0]?.message;
-      Alert.alert('Erreur', detail || e?.message || 'Impossible de se connecter.');
+      Alert.alert('Erreur', e?.errors?.[0]?.message || e?.message || 'Impossible de se connecter.');
     } finally { setLoading(false); }
   };
 
@@ -116,8 +257,7 @@ export default function LoginScreen({ navigation }) {
         Alert.alert('Erreur', res?.message || "Impossible d'envoyer le code.");
       }
     } catch (e) {
-      const detail = e?.errors?.[0]?.message;
-      Alert.alert('Erreur', detail || e?.message || 'Une erreur est survenue.');
+      Alert.alert('Erreur', e?.errors?.[0]?.message || e?.message || 'Une erreur est survenue.');
     } finally { setLoading(false); }
   };
 
@@ -141,18 +281,31 @@ export default function LoginScreen({ navigation }) {
     ? { outlineStyle: 'none', backgroundColor: 'transparent', borderWidth: 0 }
     : {};
 
-  const inputStyle = (name) => [
-    s.input,
-    focused === name && s.inputFocused,
-  ];
+  const inp = (name) => [s.input, focused === name && s.inputFocused];
 
-  const body = (
+  // ── Rendu ─────────────────────────────────────────────────
+  const content = (
     <>
-      {/* ── Logo ── */}
-      <Animated.View style={[s.logoSection, {
+      {/* ── Particules ── */}
+      {PARTICLES.map((p, i) => <Particle key={i} {...p} />)}
+
+      {/* ── Orbes fond ── */}
+      <Animated.View style={[s.orb1, { transform: [{ translateY: orb1Y }] }]} />
+      <Animated.View style={[s.orb2, { transform: [{ translateY: orb2Y }] }]} />
+      <Animated.View style={[s.orb3, { transform: [{ translateX: orb3X }] }]} />
+
+      {/* ── Logo + glow ── */}
+      <Animated.View style={[s.logoWrap, {
         opacity: logoOpacity,
-        transform: [{ scale: logoScale }],
+        transform: [{ translateY: logoY }, { scale: logoScale }],
       }]}>
+        {/* Anneaux pulsants */}
+        <View style={s.ringWrap} pointerEvents="none">
+          <PulseRing size={180} color={`${ACCENT}60`} delay={0}    />
+          <PulseRing size={180} color={`${ACCENT}40`} delay={600}  />
+          <PulseRing size={180} color={`${ACCENT}25`} delay={1200} />
+        </View>
+
         <Image source={require('../../assets/logo.png')} style={s.logo} resizeMode="contain" />
         <Text style={s.tagline}>Négociez votre course à Niamey</Text>
       </Animated.View>
@@ -162,136 +315,106 @@ export default function LoginScreen({ navigation }) {
         opacity: cardOpacity,
         transform: [{ translateY: cardY }],
       }]}>
-        <Text style={s.cardTitle}>
-          {mode === 'otp-code' ? 'Vérification' : 'Connexion'}
-        </Text>
-        <Text style={s.cardSub}>
-          {mode === 'otp-code'
-            ? `Code envoyé au ${phone}`
-            : 'Accédez à votre compte'}
-        </Text>
+        {/* Bordure lumineuse */}
+        <View style={s.cardGlow} pointerEvents="none" />
 
-        {/* Onglets */}
-        {mode !== 'otp-code' && (
-          <View style={s.tabs}>
-            {[
-              { key: 'password',  label: '🔑  Mot de passe' },
-              { key: 'otp-phone', label: '📱  Code SMS' },
-            ].map(t => (
-              <TouchableOpacity
-                key={t.key}
-                style={[s.tab, mode === t.key && s.tabActive]}
-                onPress={() => { setMode(t.key); setCode(''); }}
-                activeOpacity={0.8}
-              >
-                <Text style={[s.tabText, mode === t.key && s.tabTextActive]}>{t.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
+        <Animated.View style={{ opacity: formOpacity }}>
+          <Text style={s.cardTitle}>
+            {mode === 'otp-code' ? '🔐  Vérification' : '👋  Connexion'}
+          </Text>
+          <Text style={s.cardSub}>
+            {mode === 'otp-code'
+              ? `Code envoyé au ${phone}`
+              : 'Accédez à votre compte'}
+          </Text>
 
-        {/* Mot de passe */}
-        {mode === 'password' && (
-          <>
-            <PhoneInput value={phone} onChangeText={setPhone} containerStyle={s.phoneInput} />
-
-            <View style={inputStyle('pwd')}>
-              <Text style={s.inputIcon}>🔒</Text>
-              <TextInput
-                style={[s.inputText, { flex: 1 }, webReset]}
-                placeholder="Mot de passe"
-                placeholderTextColor={C.muted}
-                secureTextEntry={!showPwd}
-                value={password}
-                onChangeText={setPassword}
-                autoCapitalize="none"
-                onFocus={() => setFocused('pwd')}
-                onBlur={() => setFocused(null)}
-              />
-              <TouchableOpacity onPress={() => setShowPwd(v => !v)} style={s.eyeBtn}>
-                <Text style={s.eyeIcon}>{showPwd ? '🙈' : '👁️'}</Text>
-              </TouchableOpacity>
+          {/* Onglets */}
+          {mode !== 'otp-code' && (
+            <View style={s.tabs}>
+              {[
+                { key: 'password',  label: '🔑  Mot de passe' },
+                { key: 'otp-phone', label: '📱  Code SMS' },
+              ].map(t => (
+                <TouchableOpacity
+                  key={t.key}
+                  style={[s.tab, mode === t.key && s.tabActive]}
+                  onPress={() => { setMode(t.key); setCode(''); }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[s.tabText, mode === t.key && s.tabTextActive]}>{t.label}</Text>
+                </TouchableOpacity>
+              ))}
             </View>
+          )}
 
-            <Animated.View style={{ transform: [{ scale: btnScale }] }}>
-              <TouchableOpacity
-                style={[s.btn, loading && s.btnOff]}
-                onPress={handlePasswordLogin}
-                onPressIn={onPressIn}
-                onPressOut={onPressOut}
-                disabled={loading}
-                activeOpacity={1}
-              >
-                {loading
-                  ? <ActivityIndicator color="#fff" size="small" />
-                  : <Text style={s.btnText}>Se connecter  →</Text>}
-              </TouchableOpacity>
-            </Animated.View>
-          </>
-        )}
+          {/* ── Mot de passe ── */}
+          {mode === 'password' && (
+            <>
+              <PhoneInput value={phone} onChangeText={setPhone} containerStyle={s.phoneInput} />
+              <View style={inp('pwd')}>
+                <Text style={s.inputIcon}>🔒</Text>
+                <TextInput
+                  style={[s.inputText, { flex: 1 }, webReset]}
+                  placeholder="Mot de passe"
+                  placeholderTextColor={MUTED}
+                  secureTextEntry={!showPwd}
+                  value={password}
+                  onChangeText={setPassword}
+                  autoCapitalize="none"
+                  onFocus={() => setFocused('pwd')}
+                  onBlur={() => setFocused(null)}
+                />
+                <TouchableOpacity onPress={() => setShowPwd(v => !v)} style={s.eyeBtn}>
+                  <Text style={s.eyeIcon}>{showPwd ? '🙈' : '👁️'}</Text>
+                </TouchableOpacity>
+              </View>
+              <ShimmerBtn onPress={handlePasswordLogin} disabled={loading} loading={loading}>
+                Se connecter  →
+              </ShimmerBtn>
+            </>
+          )}
 
-        {/* OTP - numéro */}
-        {mode === 'otp-phone' && (
-          <>
-            <PhoneInput value={phone} onChangeText={setPhone} containerStyle={s.phoneInput} />
-            <Animated.View style={{ transform: [{ scale: btnScale }] }}>
-              <TouchableOpacity
-                style={[s.btn, loading && s.btnOff]}
-                onPress={handleSendOtp}
-                onPressIn={onPressIn}
-                onPressOut={onPressOut}
-                disabled={loading}
-                activeOpacity={1}
-              >
-                {loading
-                  ? <ActivityIndicator color="#fff" size="small" />
-                  : <Text style={s.btnText}>Envoyer le code SMS  →</Text>}
-              </TouchableOpacity>
-            </Animated.View>
-          </>
-        )}
+          {/* ── OTP numéro ── */}
+          {mode === 'otp-phone' && (
+            <>
+              <PhoneInput value={phone} onChangeText={setPhone} containerStyle={s.phoneInput} />
+              <ShimmerBtn onPress={handleSendOtp} disabled={loading} loading={loading}>
+                Envoyer le code SMS  →
+              </ShimmerBtn>
+            </>
+          )}
 
-        {/* OTP - code */}
-        {mode === 'otp-code' && (
-          <>
-            <View style={[inputStyle('code'), { justifyContent: 'center' }]}>
-              <TextInput
-                style={[s.inputText, s.codeInput, webReset]}
-                placeholder="• • • • • •"
-                placeholderTextColor={C.muted}
-                keyboardType="number-pad"
-                maxLength={6}
-                value={code}
-                onChangeText={setCode}
-                autoFocus
-                onFocus={() => setFocused('code')}
-                onBlur={() => setFocused(null)}
-              />
-            </View>
-            <Animated.View style={{ transform: [{ scale: btnScale }] }}>
-              <TouchableOpacity
-                style={[s.btn, loading && s.btnOff]}
-                onPress={handleVerifyOtp}
-                onPressIn={onPressIn}
-                onPressOut={onPressOut}
-                disabled={loading}
-                activeOpacity={1}
-              >
-                {loading
-                  ? <ActivityIndicator color="#fff" size="small" />
-                  : <Text style={s.btnText}>Valider le code  →</Text>}
+          {/* ── OTP code ── */}
+          {mode === 'otp-code' && (
+            <>
+              <View style={[inp('code'), { justifyContent: 'center' }]}>
+                <TextInput
+                  style={[s.inputText, s.codeInput, webReset]}
+                  placeholder="• • • • • •"
+                  placeholderTextColor={MUTED}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  value={code}
+                  onChangeText={setCode}
+                  autoFocus
+                  onFocus={() => setFocused('code')}
+                  onBlur={() => setFocused(null)}
+                />
+              </View>
+              <ShimmerBtn onPress={handleVerifyOtp} disabled={loading} loading={loading}>
+                Valider le code  →
+              </ShimmerBtn>
+              <TouchableOpacity style={s.ghost} onPress={() => { setMode('otp-phone'); setCode(''); }}>
+                <Text style={s.ghostText}>← Changer de numéro</Text>
               </TouchableOpacity>
-            </Animated.View>
-            <TouchableOpacity style={s.ghost} onPress={() => { setMode('otp-phone'); setCode(''); }}>
-              <Text style={s.ghostText}>← Changer de numéro</Text>
-            </TouchableOpacity>
-          </>
-        )}
+            </>
+          )}
+        </Animated.View>
       </Animated.View>
 
-      {/* Inscription */}
+      {/* ── Inscription ── */}
       {mode !== 'otp-code' && (
-        <Animated.View style={[s.footer, { opacity: cardOpacity }]}>
+        <Animated.View style={[s.footer, { opacity: formOpacity }]}>
           <View style={s.sep}>
             <View style={s.sepLine} />
             <Text style={s.sepText}>Nouveau sur la plateforme ?</Text>
@@ -313,11 +436,9 @@ export default function LoginScreen({ navigation }) {
 
   if (Platform.OS === 'web') {
     return (
-      <div style={{ height: '100vh', overflowY: 'auto', backgroundColor: C.bg }}>
-        <div style={{ padding: '20px', paddingBottom: '40px', position: 'relative' }}>
-          <Orb style={s.orb1} duration={7000} delay={0} />
-          <Orb style={s.orb2} duration={9000} delay={1500} />
-          {body}
+      <div style={{ height: '100vh', overflowY: 'auto', backgroundColor: BG, position: 'relative' }}>
+        <div style={{ padding: '20px 20px 40px', position: 'relative', minHeight: '100%' }}>
+          {content}
         </div>
       </div>
     );
@@ -326,12 +447,6 @@ export default function LoginScreen({ navigation }) {
   return (
     <SafeAreaView style={s.safe}>
       <StatusBar style="light" />
-
-      {/* Orbes flottants */}
-      <Orb style={s.orb1} duration={7000} delay={0} />
-      <Orb style={s.orb2} duration={9000} delay={1500} />
-      <Orb style={s.orb3} duration={11000} delay={800} />
-
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView
           style={{ flex: 1 }}
@@ -339,7 +454,7 @@ export default function LoginScreen({ navigation }) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {body}
+          {content}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -347,99 +462,117 @@ export default function LoginScreen({ navigation }) {
 }
 
 const s = StyleSheet.create({
-  safe:   { flex: 1, backgroundColor: C.bg },
-  scroll: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40 },
+  safe:   { flex: 1, backgroundColor: BG },
+  scroll: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 40 },
 
-  /* Orbes */
+  /* Orbes fond */
   orb1: {
-    position: 'absolute', width: 320, height: 320, borderRadius: 160,
-    backgroundColor: `${C.accent}0D`, top: -80, right: -80,
+    position: 'absolute', width: 380, height: 380, borderRadius: 190,
+    backgroundColor: `${ACCENT}0E`, top: -100, right: -100,
   },
   orb2: {
-    position: 'absolute', width: 220, height: 220, borderRadius: 110,
-    backgroundColor: '#3B8BD408', bottom: 100, left: -70,
+    position: 'absolute', width: 260, height: 260, borderRadius: 130,
+    backgroundColor: '#3B8BD40A', bottom: 60, left: -80,
   },
   orb3: {
-    position: 'absolute', width: 160, height: 160, borderRadius: 80,
-    backgroundColor: `${C.accent}06`, top: height * 0.4, left: -30,
+    position: 'absolute', width: 200, height: 200, borderRadius: 100,
+    backgroundColor: `${ACCENT}07`, top: height * 0.35, left: -50,
   },
 
   /* Logo */
-  logoSection: { alignItems: 'center', marginBottom: 28, marginTop: 10 },
-  logo:        { width: width * 0.72, height: 120 },
-  tagline:     { color: C.muted, fontSize: f(14), marginTop: 8, letterSpacing: 1.1 },
+  logoWrap: { alignItems: 'center', marginBottom: 28, marginTop: 8, position: 'relative' },
+  ringWrap: {
+    position: 'absolute', top: '50%', left: '50%',
+    alignItems: 'center', justifyContent: 'center',
+    width: 0, height: 0,
+  },
+  logo:    { width: width * 0.72, height: 118, zIndex: 1 },
+  tagline: { color: MUTED, fontSize: f(14), marginTop: 10, letterSpacing: 1.1, zIndex: 1 },
 
   /* Carte */
   card: {
-    backgroundColor: C.card,
+    backgroundColor: CARD,
     borderRadius: 28,
     padding: 24,
     borderWidth: 1.5,
-    borderColor: C.border2,
+    borderColor: BORDER2,
     marginBottom: 22,
+    overflow: 'hidden',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.5,
-    shadowRadius: 24,
-    elevation: 14,
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.55,
+    shadowRadius: 28,
+    elevation: 16,
   },
-  cardTitle: { color: C.fg,   fontSize: f(24), fontWeight: '800', marginBottom: 4 },
-  cardSub:   { color: C.muted, fontSize: f(15), marginBottom: 22 },
+  cardGlow: {
+    position: 'absolute', top: 0, left: 0, right: 0, height: 1.5,
+    backgroundColor: `${ACCENT}35`,
+  },
+  cardTitle: { color: FG,   fontSize: f(22), fontWeight: '800', marginBottom: 4 },
+  cardSub:   { color: MUTED, fontSize: f(14), marginBottom: 20 },
 
   /* Onglets */
   tabs: {
-    flexDirection: 'row', backgroundColor: C.card2,
-    borderRadius: 16, padding: 4, marginBottom: 22,
-    borderWidth: 1, borderColor: C.border,
+    flexDirection: 'row', backgroundColor: CARD2,
+    borderRadius: 16, padding: 4, marginBottom: 20,
+    borderWidth: 1, borderColor: '#1A1A2E',
   },
   tab:           { flex: 1, paddingVertical: 13, alignItems: 'center', borderRadius: 13 },
-  tabActive:     { backgroundColor: C.accent },
-  tabText:       { color: C.muted, fontSize: f(15), fontWeight: '600' },
-  tabTextActive: { color: '#fff',  fontSize: f(15), fontWeight: '700' },
+  tabActive:     { backgroundColor: ACCENT },
+  tabText:       { color: MUTED, fontSize: f(15), fontWeight: '600' },
+  tabTextActive: { color: '#fff', fontSize: f(15), fontWeight: '700' },
 
   /* Champs */
-  phoneInput: { marginBottom: 16 },
+  phoneInput: { marginBottom: 14 },
   input: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: C.card2,
-    borderRadius: 18, borderWidth: 1.5, borderColor: C.border2,
-    paddingHorizontal: 16, paddingVertical: 18, minHeight: 64, marginBottom: 16,
+    backgroundColor: CARD2, borderRadius: 16,
+    borderWidth: 1.5, borderColor: BORDER2,
+    paddingHorizontal: 16, paddingVertical: 17,
+    minHeight: 62, marginBottom: 14,
   },
-  inputFocused:  { borderColor: C.accent, backgroundColor: `${C.accent}0A` },
-  inputIcon:     { fontSize: f(20), marginRight: 12 },
-  inputText:     { color: C.fg, fontSize: f(18), flex: 1 },
-  eyeBtn:        { padding: 6 },
-  eyeIcon:       { fontSize: f(20) },
-  codeInput:     { fontSize: f(32), letterSpacing: 18, textAlign: 'center', flex: 1 },
+  inputFocused: { borderColor: ACCENT, backgroundColor: `${ACCENT}0C` },
+  inputIcon:    { fontSize: f(19), marginRight: 12 },
+  inputText:    { color: FG, fontSize: f(17), flex: 1 },
+  eyeBtn:       { padding: 6 },
+  eyeIcon:      { fontSize: f(19) },
+  codeInput:    { fontSize: f(30), letterSpacing: 16, textAlign: 'center', flex: 1 },
 
-  /* Bouton principal */
+  /* Bouton avec shimmer */
   btn: {
-    backgroundColor: C.accent, borderRadius: 18,
+    backgroundColor: ACCENT, borderRadius: 18,
     paddingVertical: 20, alignItems: 'center', marginTop: 6,
-    shadowColor: C.accent,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.45,
-    shadowRadius: 14,
-    elevation: 8,
+    overflow: 'hidden',
+    shadowColor: ACCENT,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.5,
+    shadowRadius: 16,
+    elevation: 10,
   },
-  btnOff:  { opacity: 0.55, shadowOpacity: 0 },
-  btnText: { color: '#fff', fontSize: f(18), fontWeight: '800', letterSpacing: 0.3 },
+  btnOff:   { opacity: 0.55, shadowOpacity: 0 },
+  btnText:  { color: '#fff', fontSize: f(17), fontWeight: '800', letterSpacing: 0.4 },
+  shimmer: {
+    position: 'absolute',
+    top: 0, bottom: 0,
+    width: 80,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+  },
 
   /* Ghost */
-  ghost:     { alignItems: 'center', paddingVertical: 16, marginTop: 4 },
-  ghostText: { color: C.muted, fontSize: f(15) },
+  ghost:     { alignItems: 'center', paddingVertical: 14, marginTop: 4 },
+  ghostText: { color: MUTED, fontSize: f(14) },
 
   /* Footer */
   footer:  { marginBottom: 8 },
-  sep:     { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
-  sepLine: { flex: 1, height: 1, backgroundColor: C.border2 },
-  sepText: { color: C.muted, fontSize: f(13), paddingHorizontal: 10, textAlign: 'center' },
+  sep:     { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
+  sepLine: { flex: 1, height: 1, backgroundColor: BORDER2 },
+  sepText: { color: MUTED, fontSize: f(13), paddingHorizontal: 10, textAlign: 'center' },
 
   registerBtn: {
-    borderWidth: 1.5, borderColor: C.border2, borderRadius: 18,
-    paddingVertical: 18, alignItems: 'center', backgroundColor: C.card,
+    borderWidth: 1.5, borderColor: BORDER2, borderRadius: 18,
+    paddingVertical: 18, alignItems: 'center', backgroundColor: CARD,
   },
-  registerBtnText: { color: C.fg, fontSize: f(17), fontWeight: '600' },
+  registerBtnText: { color: FG, fontSize: f(16), fontWeight: '600' },
 
-  version: { color: '#2A2A40', fontSize: f(13), textAlign: 'center', marginTop: 18 },
+  version: { color: '#252540', fontSize: f(12), textAlign: 'center', marginTop: 20 },
 });
