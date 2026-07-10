@@ -436,10 +436,14 @@ export default function LoginScreen({ navigation }) {
           .axon-login-btn:disabled { opacity:.55; box-shadow:none; }
         `}</style>
 
-        <div style={{ position: 'relative', height: '100vh', overflowY: 'auto', backgroundColor: BG }}>
+        <div style={{
+          minHeight: '100vh', display: 'flex', flexDirection: 'column',
+          alignItems: 'center', justifyContent: 'center',
+          backgroundColor: BG, padding: '24px 16px', boxSizing: 'border-box',
+          position: 'relative', overflowX: 'hidden',
+        }}>
           <WebBackground />
-          <div className="axon-scroll">
-            <div className="axon-inner">
+          <div style={{ width: '100%', maxWidth: 440, position: 'relative', zIndex: 1 }}>
 
               {/* Logo */}
               <div className="axon-logo-in" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 24, marginTop: 8 }}>
@@ -478,7 +482,6 @@ export default function LoginScreen({ navigation }) {
 
               <p style={{ color: '#252540', fontSize: 11, textAlign: 'center', marginTop: 18 }}>Axon Link Drive • Niamey, Niger</p>
 
-            </div>
           </div>
         </div>
       </>
