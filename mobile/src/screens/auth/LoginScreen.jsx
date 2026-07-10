@@ -437,9 +437,9 @@ export default function LoginScreen({ navigation }) {
           <div className="axon-scroll">
 
             {/* Logo */}
-            <div className="axon-logo-in" style={{ textAlign: 'center', marginBottom: 28, marginTop: 8 }}>
-              <img src={require('../../assets/logo.png')} style={{ width: '72%', maxWidth: 280, height: 'auto' }} />
-              <p style={{ color: MUTED, fontSize: 14, marginTop: 10, letterSpacing: '1.1px' }}>Négociez votre course à Niamey</p>
+            <div className="axon-logo-in" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 28, marginTop: 8 }}>
+              <Image source={require('../../assets/logo.png')} style={{ width: width * 0.72, maxWidth: 280, height: 118 }} resizeMode="contain" />
+              <p style={{ color: MUTED, fontSize: 14, marginTop: 10, letterSpacing: '1.1px', margin: '10px 0 0' }}>Négociez votre course à Niamey</p>
             </div>
 
             {/* Carte */}
