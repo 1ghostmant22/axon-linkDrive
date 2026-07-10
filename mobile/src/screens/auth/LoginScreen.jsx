@@ -444,7 +444,7 @@ export default function LoginScreen({ navigation }) {
           backgroundColor: BG, padding: '24px 16px', boxSizing: 'border-box',
           position: 'relative',
         }}>
-          <div style={{ width: '100%', maxWidth: 150, position: 'relative', zIndex: 1 }}>
+          <div style={{ width: '100%', maxWidth: 200, position: 'relative', zIndex: 1 }}>
 
               {/* Logo */}
               <div className="axon-logo-in" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 18, marginTop: 0 }}>
