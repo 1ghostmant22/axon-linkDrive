@@ -5,7 +5,6 @@ import ScreenLayout from '../../components/ScreenLayout';
 import { f } from '../../theme/fonts';
 import MapView, { Marker, Polyline } from '../../components/MapViewCompat';
 import * as Location from 'expo-location';
-import * as TaskManager from 'expo-task-manager';
 import apiClient from '../../api/client';
 import { getSocket } from '../../services/socket.service';
 import { getRoute } from '../../services/route.service';
@@ -14,23 +13,27 @@ import { useNegotiationStore } from '../../store/negotiation.store';
 
 const GPS_TASK = 'axonlink-driver-gps';
 
-TaskManager.defineTask(GPS_TASK, ({ data, error }) => {
-  if (error) { console.error('[GPS Task]', error); return; }
-  if (data) {
-    const { locations } = data;
-    const loc = locations[0];
-    if (!loc) return;
-    const socket = getSocket();
-    const rideId = global.__currentRideId;
-    if (socket?.connected) {
-      socket.emit('driver:location', {
-        lat: loc.coords.latitude,
-        lng: loc.coords.longitude,
-        rideId,
-      });
+// expo-task-manager n'est pas disponible sur web
+if (Platform.OS !== 'web') {
+  const TaskManager = require('expo-task-manager');
+  TaskManager.defineTask(GPS_TASK, ({ data, error }) => {
+    if (error) { console.error('[GPS Task]', error); return; }
+    if (data) {
+      const { locations } = data;
+      const loc = locations[0];
+      if (!loc) return;
+      const socket = getSocket();
+      const rideId = global.__currentRideId;
+      if (socket?.connected) {
+        socket.emit('driver:location', {
+          lat: loc.coords.latitude,
+          lng: loc.coords.longitude,
+          rideId,
+        });
+      }
     }
-  }
-});
+  });
+}
 
 export default function RideInProgressScreen({ navigation, route }) {
   const { user }               = useAuthStore();
@@ -134,6 +137,7 @@ export default function RideInProgressScreen({ navigation, route }) {
   }, [ride?.id, addCoord]);
 
   const startBackgroundGPS = useCallback(async () => {
+    if (Platform.OS === 'web') return;
     const { status } = await Location.requestBackgroundPermissionsAsync();
     if (status !== 'granted') return;
     global.__currentRideId = ride?.id;
@@ -152,6 +156,7 @@ export default function RideInProgressScreen({ navigation, route }) {
   }, [ride?.id]);
 
   const stopBackgroundGPS = useCallback(async () => {
+    if (Platform.OS === 'web') return;
     const isReg = await Location.hasStartedLocationUpdatesAsync(GPS_TASK).catch(() => false);
     if (isReg) await Location.stopLocationUpdatesAsync(GPS_TASK);
     global.__currentRideId = null;
