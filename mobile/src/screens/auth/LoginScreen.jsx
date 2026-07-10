@@ -59,7 +59,11 @@ const WEB_CSS = `
     transform-origin:center;
   }
 
-  .axon-scroll  { position:relative; z-index:1; padding:24px 20px 40px; min-height:100vh; box-sizing:border-box; }
+  .axon-scroll  { position:relative; z-index:1; min-height:100vh; box-sizing:border-box; display:flex; align-items:center; justify-content:center; padding:24px 16px 40px; }
+  .axon-inner   { width:100%; max-width:440px; }
+  /* Réduire les paddings RN Web sur web */
+  .axon-inner input { font-size:14px !important; }
+  .axon-inner span  { font-size:13px; }
   .axon-card-in { animation:axon-card-in 0.55s cubic-bezier(.22,1,.36,1) 0.25s both; }
   .axon-logo-in { animation:axon-logo-in 0.55s cubic-bezier(.22,1,.36,1) both; }
   .axon-form-in { animation:axon-form-in 0.4s ease 0.55s both; }
@@ -421,13 +425,13 @@ export default function LoginScreen({ navigation }) {
           .axon-login-btn {
             display:flex; align-items:center; justify-content:center;
             position:relative; overflow:hidden;
-            background:${ACCENT}; color:#fff; border-radius:18px;
-            padding:18px; font-size:17px; font-weight:800; letter-spacing:0.4px;
+            background:${ACCENT}; color:#fff; border-radius:14px;
+            padding:14px; font-size:15px; font-weight:800; letter-spacing:0.4px;
             width:100%; margin-top:6px;
-            box-shadow:0 8px 22px ${ACCENT}55;
+            box-shadow:0 6px 18px ${ACCENT}55;
             transition:transform .15s,box-shadow .15s;
           }
-          .axon-login-btn:hover  { transform:scale(0.98); box-shadow:0 4px 12px ${ACCENT}44; }
+          .axon-login-btn:hover  { transform:scale(0.98); box-shadow:0 4px 10px ${ACCENT}44; }
           .axon-login-btn:active { transform:scale(0.95); }
           .axon-login-btn:disabled { opacity:.55; box-shadow:none; }
         `}</style>
@@ -435,43 +439,46 @@ export default function LoginScreen({ navigation }) {
         <div style={{ position: 'relative', minHeight: '100vh', backgroundColor: BG, overflowX: 'hidden' }}>
           <WebBackground />
           <div className="axon-scroll">
+            <div className="axon-inner">
 
-            {/* Logo */}
-            <div className="axon-logo-in" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 28, marginTop: 8 }}>
-              <Image source={require('../../assets/logo.png')} style={{ width: width * 0.72, maxWidth: 280, height: 118 }} resizeMode="contain" />
-              <p style={{ color: MUTED, fontSize: 14, marginTop: 10, letterSpacing: '1.1px', margin: '10px 0 0' }}>Négociez votre course à Niamey</p>
-            </div>
-
-            {/* Carte */}
-            <div className="axon-card-in" style={{
-              background: CARD, borderRadius: 28, padding: 24,
-              border: `1.5px solid ${BORDER2}`, marginBottom: 22,
-              boxShadow: '0 14px 40px #00000060',
-              position: 'relative', overflow: 'hidden',
-            }}>
-              <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1.5, background: `${ACCENT}35` }} />
-              <div className="axon-form-in">{form}</div>
-            </div>
-
-            {/* Inscription */}
-            {mode !== 'otp-code' && (
-              <div className="axon-form-in" style={{ marginBottom: 8 }}>
-                <div style={{ display: 'flex', alignItems: 'center', marginBottom: 14, gap: 10 }}>
-                  <div style={{ flex: 1, height: 1, background: BORDER2 }} />
-                  <span style={{ color: MUTED, fontSize: 13, whiteSpace: 'nowrap' }}>Nouveau sur la plateforme ?</span>
-                  <div style={{ flex: 1, height: 1, background: BORDER2 }} />
-                </div>
-                <button onClick={() => navigation.navigate('Register')} style={{
-                  display: 'block', width: '100%', border: `1.5px solid ${BORDER2}`,
-                  borderRadius: 18, padding: '18px', background: CARD,
-                  color: FG, fontSize: 16, fontWeight: 600, cursor: 'pointer',
-                }}>
-                  ✨  Créer un compte
-                </button>
+              {/* Logo */}
+              <div className="axon-logo-in" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 24, marginTop: 8 }}>
+                <Image source={require('../../assets/logo.png')} style={{ width: 220, height: 100 }} resizeMode="contain" />
+                <p style={{ color: MUTED, fontSize: 13, margin: '8px 0 0', letterSpacing: '1px' }}>Négociez votre course à Niamey</p>
               </div>
-            )}
 
-            <p style={{ color: '#252540', fontSize: 12, textAlign: 'center', marginTop: 20 }}>Axon Link Drive • Niamey, Niger</p>
+              {/* Carte */}
+              <div className="axon-card-in" style={{
+                background: CARD, borderRadius: 22, padding: '20px 22px',
+                border: `1.5px solid ${BORDER2}`, marginBottom: 16,
+                boxShadow: '0 12px 36px #00000060',
+                position: 'relative', overflow: 'hidden',
+              }}>
+                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1.5, background: `${ACCENT}35` }} />
+                <div className="axon-form-in">{form}</div>
+              </div>
+
+              {/* Inscription */}
+              {mode !== 'otp-code' && (
+                <div className="axon-form-in" style={{ marginBottom: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', marginBottom: 12, gap: 10 }}>
+                    <div style={{ flex: 1, height: 1, background: BORDER2 }} />
+                    <span style={{ color: MUTED, fontSize: 12, whiteSpace: 'nowrap' }}>Nouveau sur la plateforme ?</span>
+                    <div style={{ flex: 1, height: 1, background: BORDER2 }} />
+                  </div>
+                  <button onClick={() => navigation.navigate('Register')} style={{
+                    display: 'block', width: '100%', border: `1.5px solid ${BORDER2}`,
+                    borderRadius: 14, padding: '13px', background: CARD,
+                    color: FG, fontSize: 14, fontWeight: 600, cursor: 'pointer',
+                  }}>
+                    ✨  Créer un compte
+                  </button>
+                </div>
+              )}
+
+              <p style={{ color: '#252540', fontSize: 11, textAlign: 'center', marginTop: 18 }}>Axon Link Drive • Niamey, Niger</p>
+
+            </div>
           </div>
         </div>
       </>
