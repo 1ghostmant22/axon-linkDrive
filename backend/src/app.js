@@ -26,8 +26,14 @@ app.use(helmet({
 }));
 
 const allowedOrigins = [
-  process.env.CLIENT_URL || 'http://localhost:8081',
-  process.env.ADMIN_URL  || 'http://localhost:5173',
+  // Valeurs par défaut dev
+  'http://localhost:8081',
+  'http://localhost:5173',
+  // Production Vercel
+  'https://axon-link-drive.vercel.app',
+  // Variables d'environnement (supportent plusieurs URLs séparées par virgule)
+  ...(process.env.CLIENT_URL ? process.env.CLIENT_URL.split(',').map(s => s.trim()) : []),
+  ...(process.env.ADMIN_URL  ? process.env.ADMIN_URL.split(',').map(s => s.trim())  : []),
 ].filter(Boolean);
 
 app.use(cors({
