@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall, Tag, AlertTriangle, FileText, Settings, Megaphone, MessageSquareWarning, Trophy, Map, Gauge, CreditCard, BarChart2, BellRing, ShieldAlert, Sun, Moon } from 'lucide-react';
+import { LayoutDashboard, Car, Star, Receipt, LogOut, MapPin, ChevronRight, Users, PhoneCall, Tag, AlertTriangle, FileText, Settings, Megaphone, MessageSquareWarning, Trophy, Map, Gauge, CreditCard, BarChart2, BellRing, ShieldAlert, Sun, Moon, Menu, X } from 'lucide-react';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
 import Dashboard     from './pages/Dashboard';
 import Drivers       from './pages/Drivers';
@@ -70,66 +70,99 @@ const PAGE_TITLES = {
   '/settings':             'Paramètres',
 };
 
-function Sidebar({ onLogout }) {
+function Sidebar({ onLogout, open, onClose }) {
   return (
-    <aside className="w-[220px] bg-surface-card border-r border-line flex flex-col py-6 shrink-0">
-      <div className="px-5 mb-8">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-accent/15 flex items-center justify-center">
-            <span className="text-accent font-extrabold text-sm">A</span>
-          </div>
+    <>
+      {/* Backdrop mobile — visible seulement quand la sidebar est ouverte, sous md */}
+      {open && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 md:hidden"
+          onClick={onClose}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-[240px] bg-surface-card border-r border-line flex flex-col py-6 shrink-0
+          transform transition-transform duration-300 ease-in-out
+          ${open ? 'translate-x-0' : '-translate-x-full'}
+          md:static md:z-auto md:translate-x-0 md:w-[220px]`}
+      >
+        <div className="px-5 mb-8 flex items-center justify-between">
           <div>
-            <span className="text-accent font-bold text-base tracking-tight">AXON</span>
-            <span className="text-fg font-bold text-base tracking-tight">LINK</span>
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-accent/15 flex items-center justify-center">
+                <span className="text-accent font-extrabold text-sm">A</span>
+              </div>
+              <div>
+                <span className="text-accent font-bold text-base tracking-tight">AXON</span>
+                <span className="text-fg font-bold text-base tracking-tight">LINK</span>
+              </div>
+            </div>
+            <p className="text-fg-muted text-xs mt-1 pl-10">Admin Drive</p>
           </div>
-        </div>
-        <p className="text-fg-muted text-xs mt-1 pl-10">Admin Drive</p>
-      </div>
-
-      <nav className="flex-1 min-h-0 overflow-y-auto px-3 space-y-0.5">
-        <p className="text-fg-muted text-xs font-semibold uppercase tracking-widest px-3 mb-2">Menu</p>
-        {NAV.map(({ to, icon: Icon, label }) => (
-          <NavLink
-            key={to}
-            to={to}
-            className={({ isActive }) =>
-              `group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 ${
-                isActive
-                  ? 'bg-accent/12 text-accent font-semibold shadow-sm shadow-accent/5'
-                  : 'text-fg-muted hover:bg-white/[0.03] hover:text-fg'
-              }`
-            }
-          >
-            <Icon size={17} />
-            {label}
-            <ChevronRight size={13} className="ml-auto opacity-0 group-hover:opacity-50 transition-opacity" />
-          </NavLink>
-        ))}
-      </nav>
-
-      <div className="px-3 mt-4">
-        <div className="border-t border-line pt-4 px-1">
           <button
-            onClick={onLogout}
-            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-fg-muted hover:bg-danger/10 hover:text-danger w-full transition-all duration-200"
+            onClick={onClose}
+            className="md:hidden w-8 h-8 rounded-lg flex items-center justify-center text-fg-muted hover:text-fg hover:bg-surface-hover transition-all shrink-0"
+            title="Fermer le menu"
           >
-            <LogOut size={17} />
-            Déconnexion
+            <X size={18} />
           </button>
         </div>
-      </div>
-    </aside>
+
+        <nav className="flex-1 min-h-0 overflow-y-auto px-3 space-y-0.5">
+          <p className="text-fg-muted text-xs font-semibold uppercase tracking-widest px-3 mb-2">Menu</p>
+          {NAV.map(({ to, icon: Icon, label }) => (
+            <NavLink
+              key={to}
+              to={to}
+              onClick={onClose}
+              className={({ isActive }) =>
+                `group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 ${
+                  isActive
+                    ? 'bg-accent/12 text-accent font-semibold shadow-sm shadow-accent/5'
+                    : 'text-fg-muted hover:bg-white/[0.03] hover:text-fg'
+                }`
+              }
+            >
+              <Icon size={17} />
+              {label}
+              <ChevronRight size={13} className="ml-auto opacity-0 group-hover:opacity-50 transition-opacity" />
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="px-3 mt-4">
+          <div className="border-t border-line pt-4 px-1">
+            <button
+              onClick={() => { onClose?.(); onLogout(); }}
+              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-fg-muted hover:bg-danger/10 hover:text-danger w-full transition-all duration-200"
+            >
+              <LogOut size={17} />
+              Déconnexion
+            </button>
+          </div>
+        </div>
+      </aside>
+    </>
   );
 }
 
-function Header() {
+function Header({ onMenuClick }) {
   const { pathname } = useLocation();
   const title = PAGE_TITLES[pathname] || 'Axon Link Drive';
   const { theme, toggleTheme } = useTheme();
 
   return (
-    <header className="h-14 border-b border-line flex items-center px-6 shrink-0 bg-surface-card/50 backdrop-blur-sm">
-      <h1 className="text-fg font-semibold text-base">{title}</h1>
+    <header className="h-14 border-b border-line flex items-center px-4 md:px-6 shrink-0 bg-surface-card/50 backdrop-blur-sm">
+      <button
+        onClick={onMenuClick}
+        className="md:hidden w-8 h-8 rounded-lg flex items-center justify-center text-fg-muted hover:text-fg hover:bg-surface-hover transition-all mr-3 shrink-0"
+        title="Ouvrir le menu"
+      >
+        <Menu size={18} />
+      </button>
+      <h1 className="text-fg font-semibold text-base truncate">{title}</h1>
       <div className="ml-auto flex items-center gap-3">
         <button
           onClick={toggleTheme}
@@ -147,11 +180,17 @@ function Header() {
 }
 
 function Layout({ children, onLogout }) {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { pathname } = useLocation();
+
+  // Ferme la sidebar mobile à chaque changement de page
+  useEffect(() => { setSidebarOpen(false); }, [pathname]);
+
   return (
     <div className="flex h-screen bg-surface text-fg overflow-hidden">
-      <Sidebar onLogout={onLogout} />
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
+      <Sidebar onLogout={onLogout} open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+        <Header onMenuClick={() => setSidebarOpen(true)} />
         <main className="flex-1 overflow-y-auto">{children}</main>
       </div>
     </div>
