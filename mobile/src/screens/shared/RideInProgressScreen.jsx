@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { View, Text, TouchableOpacity, Alert, AppState, Platform, Share, Linking } from 'react-native';
+import { View, Text, TouchableOpacity, Alert, AppState, Platform, Share, Linking, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ScreenLayout from '../../components/ScreenLayout';
 import { f } from '../../theme/fonts';
@@ -432,9 +432,9 @@ export default function RideInProgressScreen({ navigation, route }) {
         </TouchableOpacity>
       </View>
 
-      {/* Panel bas */}
-      <SafeAreaView style={{ backgroundColor: '#1A1A2E', borderTopLeftRadius: 24, borderTopRightRadius: 24, marginTop: -24 }}>
-        <View style={{ padding: 20 }}>
+      {/* Panel bas — hauteur plafonnée pour garder la carte visible, scroll interne si le contenu dépasse */}
+      <SafeAreaView style={{ backgroundColor: '#1A1A2E', borderTopLeftRadius: 24, borderTopRightRadius: 24, marginTop: -24, maxHeight: '50%' }}>
+        <ScrollView contentContainerStyle={{ padding: 20 }} showsVerticalScrollIndicator={false}>
           {/* Statut */}
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 14 }}>
             <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: si.color, marginRight: 8 }} />
@@ -519,7 +519,7 @@ export default function RideInProgressScreen({ navigation, route }) {
               <Text style={{ color: 'white', fontSize: f(17), fontWeight: 'bold' }}>🏁 Terminer la course</Text>
             </TouchableOpacity>
           )}
-        </View>
+        </ScrollView>
       </SafeAreaView>
     </ScreenLayout>
   );

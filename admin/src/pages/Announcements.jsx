@@ -92,7 +92,7 @@ export default function AnnouncementsPage() {
 
           <div className="mb-5">
             <label className="text-fg-muted text-xs font-medium mb-2 block">Destinataires</label>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {TARGETS.map(t => {
                 const Icon = t.icon;
                 return (

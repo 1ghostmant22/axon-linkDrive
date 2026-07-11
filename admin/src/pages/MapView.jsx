@@ -112,13 +112,13 @@ window.addEventListener('message', e => {
             {lastUpdate ? `Mis à jour à ${lastUpdate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · actualisation auto toutes les 15s` : 'Chargement...'}
           </p>
         </div>
-        <button onClick={fetchData} className="btn flex items-center gap-2 border border-line text-fg-muted hover:text-fg">
+        <button onClick={fetchData} className="flex items-center gap-2 px-3 py-2 rounded-xl border border-line text-fg-muted text-xs hover:text-fg transition-colors">
           <RefreshCw size={15} /> Actualiser
         </button>
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-4 gap-3 px-6 py-3 border-b border-line shrink-0">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 px-6 py-3 border-b border-line shrink-0">
         <div className="flex items-center gap-3 bg-surface-card rounded-xl px-4 py-3">
           <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center">
             <Car size={18} className="text-accent" />
@@ -158,17 +158,17 @@ window.addEventListener('message', e => {
       </div>
 
       {/* Map + sidebar */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-col lg:flex-row flex-1 overflow-hidden">
         <iframe
           ref={iframeRef}
           src={blobUrl}
-          className="flex-1 border-0"
+          className="flex-1 border-0 min-h-[280px]"
           title="Carte temps réel"
           onLoad={() => { if (data) sendToMap(data); }}
         />
 
         {/* Sidebar courses actives */}
-        <div className="w-72 border-l border-line overflow-y-auto bg-surface-card shrink-0">
+        <div className="w-full lg:w-72 max-h-[40vh] lg:max-h-none border-t lg:border-t-0 lg:border-l border-line overflow-y-auto bg-surface-card shrink-0">
           <div className="p-4 border-b border-line">
             <p className="text-fg font-semibold text-sm">Courses actives</p>
           </div>

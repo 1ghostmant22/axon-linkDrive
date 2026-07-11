@@ -592,38 +592,40 @@ export default function PassengerHomeScreen({ navigation, route }) {
               <Text style={{ color: '#6B6B80', fontSize: f(13), marginTop: 2 }}>{user?.phone || ''}</Text>
             </View>
 
-            {/* Items */}
-            {[
-              { icon: '💰', label: 'Portefeuille',          onNav: () => navigation.navigate('PassengerWallet') },
-              { icon: '📅', label: 'Courses programmées',    onNav: () => navigation.navigate('ScheduledRides') },
-              { icon: '📍', label: 'Adresses sauvegardées',  onNav: () => navigation.navigate('SavedAddresses') },
-              { icon: '🔔', label: 'Notifications',          onNav: () => navigation.navigate('Notifications') },
-              { icon: '🕘', label: 'Historique des trajets', onNav: () => navigation.navigate('History') },
-              { icon: '🤝', label: 'Parrainage',             onNav: () => navigation.navigate('Referral') },
-              { icon: '🔒', label: 'Contacts d\'urgence',    onNav: () => navigation.navigate('EmergencyContacts') },
-            ].map(item => (
-              <TouchableOpacity
-                key={item.label}
-                onPress={() => { closeSidebar(); item.onNav(); }}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 17, paddingHorizontal: 22, borderBottomWidth: 1, borderBottomColor: '#1A1A2E' }}
-              >
-                <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#1A1A2E', alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ fontSize: f(20) }}>{item.icon}</Text>
-                </View>
-                <Text style={{ color: '#EEEEF5', fontSize: f(15), fontWeight: '500' }}>{item.label}</Text>
-              </TouchableOpacity>
-            ))}
+            {/* Items — scrollables si la liste dépasse l'écran */}
+            <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+              {[
+                { icon: '💰', label: 'Portefeuille',          onNav: () => navigation.navigate('PassengerWallet') },
+                { icon: '📅', label: 'Courses programmées',    onNav: () => navigation.navigate('ScheduledRides') },
+                { icon: '📍', label: 'Adresses sauvegardées',  onNav: () => navigation.navigate('SavedAddresses') },
+                { icon: '🔔', label: 'Notifications',          onNav: () => navigation.navigate('Notifications') },
+                { icon: '🕘', label: 'Historique des trajets', onNav: () => navigation.navigate('History') },
+                { icon: '🤝', label: 'Parrainage',             onNav: () => navigation.navigate('Referral') },
+                { icon: '🔒', label: 'Contacts d\'urgence',    onNav: () => navigation.navigate('EmergencyContacts') },
+              ].map(item => (
+                <TouchableOpacity
+                  key={item.label}
+                  onPress={() => { closeSidebar(); item.onNav(); }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 17, paddingHorizontal: 22, borderBottomWidth: 1, borderBottomColor: '#1A1A2E' }}
+                >
+                  <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#1A1A2E', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: f(20) }}>{item.icon}</Text>
+                  </View>
+                  <Text style={{ color: '#EEEEF5', fontSize: f(15), fontWeight: '500' }}>{item.label}</Text>
+                </TouchableOpacity>
+              ))}
 
-            {/* Bouton déconnexion */}
-            <TouchableOpacity
-              onPress={() => { closeSidebar(); logout(); }}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 17, paddingHorizontal: 22, marginTop: 8, borderTopWidth: 1, borderTopColor: '#1E1E3A' }}
-            >
-              <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#EF444415', alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontSize: f(20) }}>🚪</Text>
-              </View>
-              <Text style={{ color: '#EF4444', fontSize: f(15), fontWeight: '600' }}>Déconnexion</Text>
-            </TouchableOpacity>
+              {/* Bouton déconnexion */}
+              <TouchableOpacity
+                onPress={() => { closeSidebar(); logout(); }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 17, paddingHorizontal: 22, marginTop: 8, borderTopWidth: 1, borderTopColor: '#1E1E3A' }}
+              >
+                <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#EF444415', alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ fontSize: f(20) }}>🚪</Text>
+                </View>
+                <Text style={{ color: '#EF4444', fontSize: f(15), fontWeight: '600' }}>Déconnexion</Text>
+              </TouchableOpacity>
+            </ScrollView>
 
             {/* Bouton fermer */}
             <TouchableOpacity

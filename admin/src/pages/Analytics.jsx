@@ -63,7 +63,7 @@ export default function Analytics() {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
         <KpiMini icon={TrendingUp}  label="Courses totales (30j)"   value={summary.total}                color="#3b82f6" />
         <KpiMini icon={CheckCircle} label="Courses complétées"       value={`${summary.completed} (${summary.convRate}%)`} color="#22c55e" />
         <KpiMini icon={XCircle}     label="Courses annulées"         value={summary.cancelled}            color="#E74C3C" />
@@ -71,7 +71,7 @@ export default function Analytics() {
       </div>
 
       {/* Volume quotidien + Répartition par heure */}
-      <div className="grid grid-cols-2 gap-4 mb-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
         <div className="bg-surface-card border border-line rounded-2xl p-5">
           <p className="text-fg font-semibold text-sm mb-1">Volume quotidien (14 jours)</p>
           <p className="text-fg-muted text-xs mb-4">Courses totales vs complétées</p>
@@ -120,7 +120,7 @@ export default function Analytics() {
       </div>
 
       {/* Répartition par jour + par véhicule */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-surface-card border border-line rounded-2xl p-5">
           <p className="text-fg font-semibold text-sm mb-4">Courses par jour de la semaine</p>
           <ResponsiveContainer width="100%" height={200}>

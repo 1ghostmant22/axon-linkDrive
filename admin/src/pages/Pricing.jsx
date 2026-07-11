@@ -85,7 +85,7 @@ export default function Pricing() {
         <div className="flex items-center gap-3">
           {saveError && <span className="text-danger text-xs">{saveError}</span>}
           <button onClick={handleSave} disabled={saving}
-            className="btn flex items-center gap-2 bg-accent text-white hover:bg-accent/90 disabled:opacity-60">
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-accent text-white hover:bg-accent-dark transition-colors disabled:opacity-60">
             {saving ? <div className="loader !w-4 !h-4 border-white/30 border-t-white" /> : <Save size={15} />}
             {saved ? 'Sauvegardé ✓' : 'Sauvegarder'}
           </button>
@@ -95,7 +95,7 @@ export default function Pricing() {
       {/* General pricing */}
       <div className="bg-surface-card border border-line rounded-2xl p-5 mb-6">
         <h3 className="text-fg font-semibold text-sm mb-4">Paramètres généraux</h3>
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {[
             { key: 'min_budget',       label: 'Budget minimum (FCFA)' },
             { key: 'max_budget',       label: 'Budget maximum (FCFA)' },
@@ -130,7 +130,7 @@ export default function Pricing() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-fg-muted text-xs uppercase tracking-wider font-medium block mb-1.5">
                     Base (FCFA) — montant minimum

@@ -164,7 +164,7 @@ export default function UsersPage() {
 
       {/* Stats */}
       {stats && (
-        <div className="grid grid-cols-3 gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
           {[
             { icon: UsersIcon, label: 'Total utilisateurs', value: stats.total,      color: '#3b82f6' },
             { icon: Car,       label: 'Chauffeurs',         value: stats.drivers,    color: '#E8593C' },
