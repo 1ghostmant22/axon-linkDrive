@@ -29,13 +29,6 @@ const requestWithdrawal = async (req, res, next) => {
 
     const wallet = await prisma.wallet.findUnique({ where: { userId: req.user.id } });
     if (!wallet) return res.status(404).json({ success: false, message: 'Wallet non trouvé' });
-    if (wallet.balance < amount) return res.status(400).json({ success: false, message: 'Solde insuffisant' });
-
-    // Vérifier pas de retrait en cours
-    const pendingWithdrawal = await prisma.walletTransaction.findFirst({
-      where: { walletId: wallet.id, type: 'WITHDRAWAL_PENDING' },
-    });
-    if (pendingWithdrawal) return res.status(409).json({ success: false, message: 'Un retrait est déjà en cours' });
 
     // Plafond journalier
     const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
@@ -50,20 +43,41 @@ const requestWithdrawal = async (req, res, next) => {
 
     const orderId = `WD-${req.user.id.slice(0, 8)}-${Date.now()}`;
 
-    // Débiter le wallet immédiatement
-    await prisma.wallet.update({
-      where: { userId: req.user.id },
-      data: { balance: { decrement: amount } },
-    });
+    // Contrôle "pas de retrait en cours" + débit atomique dans une même transaction :
+    // le débit n'a lieu que si le solde est encore suffisant au moment de l'écriture,
+    // ce qui empêche un découvert en cas de doubles requêtes concurrentes.
+    let tx;
+    try {
+      tx = await prisma.$transaction(async (t) => {
+        const pendingWithdrawal = await t.walletTransaction.findFirst({
+          where: { walletId: wallet.id, type: 'WITHDRAWAL_PENDING' },
+        });
+        if (pendingWithdrawal) {
+          throw Object.assign(new Error('Un retrait est déjà en cours'), { code: 'PENDING_EXISTS' });
+        }
 
-    const tx = await prisma.walletTransaction.create({
-      data: {
-        walletId: wallet.id,
-        amount: -amount,
-        type: 'WITHDRAWAL_PENDING',
-        label: `Retrait ${amount.toLocaleString()} FCFA vers ${phone}`,
-      },
-    });
+        const debited = await t.wallet.updateMany({
+          where: { userId: req.user.id, balance: { gte: amount } },
+          data: { balance: { decrement: amount } },
+        });
+        if (debited.count === 0) {
+          throw Object.assign(new Error('Solde insuffisant'), { code: 'INSUFFICIENT_BALANCE' });
+        }
+
+        return t.walletTransaction.create({
+          data: {
+            walletId: wallet.id,
+            amount: -amount,
+            type: 'WITHDRAWAL_PENDING',
+            label: `Retrait ${amount.toLocaleString()} FCFA vers ${phone}`,
+          },
+        });
+      });
+    } catch (err) {
+      if (err.code === 'PENDING_EXISTS') return res.status(409).json({ success: false, message: err.message });
+      if (err.code === 'INSUFFICIENT_BALANCE') return res.status(400).json({ success: false, message: err.message });
+      throw err;
+    }
 
     // Initier le transfert MyNita
     const result = await initiateDisbursement({

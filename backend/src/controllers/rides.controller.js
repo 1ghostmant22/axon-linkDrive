@@ -113,6 +113,9 @@ const cancelRide = async (req, res, next) => {
     if (existing.passengerId !== req.user.id && existing.driverId !== req.user.id) {
       return res.status(403).json({ success: false, message: 'Non autorisé' });
     }
+    if (['COMPLETED', 'CANCELLED'].includes(existing.status)) {
+      return res.status(400).json({ success: false, message: 'Cette course ne peut plus être annulée' });
+    }
     const ride = await prisma.ride.update({ where: { id: req.params.id }, data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: req.body.reason } });
 
     // Push à l'autre partie
@@ -255,6 +258,8 @@ const payRide = async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'Accès refusé' });
     if (ride.status !== 'COMPLETED')
       return res.status(400).json({ success: false, message: 'La course doit être terminée pour payer' });
+    if (ride.paymentStatus === 'PAID')
+      return res.status(400).json({ success: false, message: 'Cette course a déjà été payée' });
 
     const amount = ride.finalPrice;
     if (!amount) return res.status(400).json({ success: false, message: 'Montant de la course non défini' });
@@ -262,19 +267,42 @@ const payRide = async (req, res, next) => {
     if (method === 'wallet') {
       const wallet = await prisma.wallet.findUnique({ where: { userId: req.user.id } });
       if (!wallet) return res.status(404).json({ success: false, message: 'Portefeuille non trouvé' });
-      if (wallet.balance < amount)
-        return res.status(400).json({ success: false, message: 'Solde insuffisant' });
 
-      await prisma.wallet.update({ where: { userId: req.user.id }, data: { balance: { decrement: amount } } });
-      await prisma.walletTransaction.create({
-        data: {
-          walletId: wallet.id,
-          amount: -amount,
-          type: 'DEBIT',
-          label: `Paiement course #${ride.id.slice(0, 8)} — ${ride.pickupAddress?.split(',')[0] || 'trajet'}`,
-        },
-      });
-      await prisma.ride.update({ where: { id: req.params.id }, data: { paymentStatus: 'PAID' } });
+      // Transaction atomique : le débit et le passage en PAID n'ont lieu que si le solde
+      // suffit et que la course n'est pas déjà payée — empêche tout double débit en cas
+      // de doubles requêtes concurrentes (double-tap, retry réseau...).
+      try {
+        await prisma.$transaction(async (t) => {
+          const debited = await t.wallet.updateMany({
+            where: { userId: req.user.id, balance: { gte: amount } },
+            data: { balance: { decrement: amount } },
+          });
+          if (debited.count === 0) {
+            throw Object.assign(new Error('Solde insuffisant'), { code: 'INSUFFICIENT_BALANCE' });
+          }
+
+          const markedPaid = await t.ride.updateMany({
+            where: { id: req.params.id, paymentStatus: { not: 'PAID' } },
+            data: { paymentStatus: 'PAID' },
+          });
+          if (markedPaid.count === 0) {
+            throw Object.assign(new Error('Cette course a déjà été payée'), { code: 'ALREADY_PAID' });
+          }
+
+          await t.walletTransaction.create({
+            data: {
+              walletId: wallet.id,
+              amount: -amount,
+              type: 'DEBIT',
+              label: `Paiement course #${ride.id.slice(0, 8)} — ${ride.pickupAddress?.split(',')[0] || 'trajet'}`,
+            },
+          });
+        });
+      } catch (err) {
+        if (err.code === 'INSUFFICIENT_BALANCE') return res.status(400).json({ success: false, message: err.message });
+        if (err.code === 'ALREADY_PAID') return res.status(400).json({ success: false, message: err.message });
+        throw err;
+      }
 
       return res.json({ success: true, message: `${amount.toLocaleString()} FCFA débités de votre portefeuille`, data: { method: 'wallet', amount } });
     }
