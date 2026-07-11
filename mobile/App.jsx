@@ -45,7 +45,17 @@ export default function App() {
       style.id = 'axon-scroll-fix';
       style.textContent = `
         html, body { height: 100%; margin: 0; padding: 0; background-color: #08080F; }
-        #root { height: 100%; display: flex; flex-direction: column; }
+        #root {
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+          max-width: 430px;
+          width: 100%;
+          margin: 0 auto;
+          position: relative;
+          overflow: hidden;
+          box-shadow: 0 0 60px rgba(0,0,0,0.6);
+        }
         body * { touch-action: pan-x pan-y !important; }
       `;
       // Ajouter en dernier dans <head> pour avoir la priorité la plus haute
