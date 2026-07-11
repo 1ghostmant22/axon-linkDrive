@@ -4,6 +4,7 @@ import ScreenLayout from '../../components/ScreenLayout';
 import { f } from '../../theme/fonts';
 import { useAuthStore } from '../../store/auth.store';
 import { useI18n, LANG_LABELS } from '../../i18n';
+import { notify } from '../../utils/webAlert';
 
 const Row = ({ emoji, label, value, onPress, danger, rightContent }) => (
   <TouchableOpacity onPress={onPress}
@@ -113,7 +114,7 @@ export default function ProfileScreen({ navigation }) {
           {!isDriver && <Row emoji="🏠" label="Adresses sauvegardées" value="Domicile, bureau..."  onPress={() => navigation.navigate('SavedAddresses')} />}
           <Row emoji="🎁" label="Parrainage" value="Invitez et gagnez 500 F" onPress={() => navigation.navigate('Referral')} />
           <Row emoji="🤖" label="Assistant Axon Link" value="Posez vos questions" onPress={() => navigation.navigate('Chatbot')} />
-          <Row emoji="📞" label="Support"          onPress={() => Alert.alert('Support', 'Contactez-nous: support@axonlink.ne')} />
+          <Row emoji="📞" label="Support"          onPress={() => notify('Support', 'Contactez-nous: support@axonlink.ne', 'info')} />
           <Row emoji="🌍" label="Langue" value={LANG_LABELS[lang]} onPress={handleLangPress} />
           {showLangPicker && (
             <View style={{ backgroundColor:'#1A1A2E', borderRadius:14, padding:8, marginBottom:4, borderWidth:1, borderColor:'#3D3D5E' }}>

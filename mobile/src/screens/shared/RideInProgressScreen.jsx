@@ -10,6 +10,7 @@ import { getSocket } from '../../services/socket.service';
 import { getRoute } from '../../services/route.service';
 import { useAuthStore } from '../../store/auth.store';
 import { useNegotiationStore } from '../../store/negotiation.store';
+import { notify, confirmAsync } from '../../utils/webAlert';
 
 const GPS_TASK = 'axonlink-driver-gps';
 
@@ -210,39 +211,32 @@ export default function RideInProgressScreen({ navigation, route }) {
       await apiClient.patch(`/rides/${ride?.id}/start`);
       getSocket()?.emit('ride:started', { rideId: ride?.id });
       setRideStatus('STARTED');
-    } catch (err) { Alert.alert('Erreur', err.message); }
+    } catch (err) { notify('Erreur', err.message); }
     finally { setIsActioning(false); }
   };
 
-  const handleCompleteRide = () => {
+  const handleCompleteRide = async () => {
     if (isActioning) return;
-    Alert.alert('Terminer la course ?', 'Confirmez pour clôturer le trajet.', [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Oui, terminer', onPress: async () => {
-        setIsActioning(true);
-        try {
-          await apiClient.patch(`/rides/${ride?.id}/complete`);
-          getSocket()?.emit('ride:completed', { rideId: ride?.id });
-          setRideStatus('COMPLETED');
-          reset();
-          Alert.alert(
-            'Course terminée ✅',
-            `${ride?.finalPrice?.toLocaleString()} FCFA encaissés`,
-            [
-              {
-                text: 'Évaluer le passager',
-                onPress: () => navigation.replace('PassengerRating', {
-                  rideId: ride?.id,
-                  passengerName: ride?.passenger?.name || 'le passager',
-                }),
-              },
-              { text: 'Plus tard', onPress: () => navigation.navigate('DriverTabs') },
-            ]
-          );
-        } catch (err) { Alert.alert('Erreur', err.message); }
-        finally { setIsActioning(false); }
-      }},
-    ]);
+    const ok = await confirmAsync('Terminer la course ?', 'Confirmez pour clôturer le trajet.', { confirmText: 'Oui, terminer' });
+    if (!ok) return;
+    setIsActioning(true);
+    try {
+      await apiClient.patch(`/rides/${ride?.id}/complete`);
+      getSocket()?.emit('ride:completed', { rideId: ride?.id });
+      setRideStatus('COMPLETED');
+      reset();
+      const wantsToRate = await confirmAsync(
+        'Course terminée ✅',
+        `${ride?.finalPrice?.toLocaleString()} FCFA encaissés`,
+        { confirmText: 'Évaluer le passager', cancelText: 'Plus tard' }
+      );
+      if (wantsToRate) {
+        navigation.replace('PassengerRating', { rideId: ride?.id, passengerName: ride?.passenger?.name || 'le passager' });
+      } else {
+        navigation.navigate('DriverTabs');
+      }
+    } catch (err) { notify('Erreur', err.message); }
+    finally { setIsActioning(false); }
   };
 
   const initialRegion = {
@@ -390,7 +384,7 @@ export default function RideInProgressScreen({ navigation, route }) {
           onPress={() => {
             const phone = isDriver ? ride?.passenger?.phone : ride?.driver?.phone;
             if (phone) Linking.openURL(`tel:${phone}`);
-            else Alert.alert('Numéro indisponible');
+            else notify('Numéro indisponible', '');
           }}
         >
           <Text style={{ fontSize: f(18) }}>📞</Text>
@@ -399,7 +393,29 @@ export default function RideInProgressScreen({ navigation, route }) {
         {/* Bouton SOS */}
         <TouchableOpacity
           style={{ backgroundColor: '#E74C3C', borderRadius: 12, padding: 12, borderWidth: 2, borderColor: '#FF6B6B' }}
-          onPress={() => {
+          onPress={async () => {
+            const triggerSos = async () => {
+              try {
+                const loc = await Location.getCurrentPositionAsync({});
+                await apiClient.post('/sos/trigger', {
+                  rideId: ride?.id,
+                  latitude: loc.coords.latitude,
+                  longitude: loc.coords.longitude,
+                });
+                notify('🚨 SOS envoyé', 'Vos contacts d\'urgence et notre équipe ont été alertés. Restez en sécurité.', 'success');
+              } catch {
+                notify('Signalement envoyé', 'Notre équipe a été alertée.', 'info');
+              }
+            };
+
+            if (Platform.OS === 'web') {
+              // Pas de menu à choix multiples sur web : on va droit à l'action la plus utile
+              // dans un navigateur (les liens tel: n'y fonctionnent pas de façon fiable).
+              const ok = await confirmAsync('🚨 Urgence', 'Envoyer une alerte SOS à vos contacts et à notre équipe ?', { confirmText: 'Alerte SOS', destructive: true });
+              if (ok) triggerSos();
+              return;
+            }
+
             Alert.alert(
               '🚨 Urgence',
               'Que souhaitez-vous faire ?',
@@ -407,19 +423,7 @@ export default function RideInProgressScreen({ navigation, route }) {
                 { text: 'Annuler', style: 'cancel' },
                 { text: '📞 Appeler le 17 (Police)', onPress: () => Linking.openURL('tel:17') },
                 { text: '📞 Appeler le 15 (SAMU)', onPress: () => Linking.openURL('tel:15') },
-                { text: '🚨 Alerte SOS', style: 'destructive', onPress: async () => {
-                  try {
-                    const loc = await Location.getCurrentPositionAsync({});
-                    await apiClient.post('/sos/trigger', {
-                      rideId: ride?.id,
-                      latitude: loc.coords.latitude,
-                      longitude: loc.coords.longitude,
-                    });
-                    Alert.alert('🚨 SOS envoyé', 'Vos contacts d\'urgence et notre équipe ont été alertés. Restez en sécurité.');
-                  } catch {
-                    Alert.alert('Signalement envoyé', 'Notre équipe a été alertée.');
-                  }
-                }},
+                { text: '🚨 Alerte SOS', style: 'destructive', onPress: triggerSos },
               ]
             );
           }}
@@ -489,19 +493,16 @@ export default function RideInProgressScreen({ navigation, route }) {
                 </TouchableOpacity>
               )}
               <TouchableOpacity
-                onPress={() => {
-                  Alert.alert('Annuler la course ?', 'Cette action est irréversible.', [
-                    { text: 'Non', style: 'cancel' },
-                    { text: 'Oui, annuler', style: 'destructive', onPress: async () => {
-                      try {
-                        await apiClient.patch(`/rides/${ride?.id}/cancel`, { reason: 'Annulé par l\'utilisateur' });
-                        getSocket()?.emit('ride:completed', { rideId: ride?.id });
-                        Alert.alert('Course annulée');
-                        reset();
-                        navigation.navigate(isDriver ? 'DriverTabs' : 'PassengerTabs');
-                      } catch (err) { Alert.alert('Erreur', err.message); }
-                    }},
-                  ]);
+                onPress={async () => {
+                  const ok = await confirmAsync('Annuler la course ?', 'Cette action est irréversible.', { confirmText: 'Oui, annuler', cancelText: 'Non', destructive: true });
+                  if (!ok) return;
+                  try {
+                    await apiClient.patch(`/rides/${ride?.id}/cancel`, { reason: 'Annulé par l\'utilisateur' });
+                    getSocket()?.emit('ride:completed', { rideId: ride?.id });
+                    notify('Course annulée', '', 'success');
+                    reset();
+                    navigation.navigate(isDriver ? 'DriverTabs' : 'PassengerTabs');
+                  } catch (err) { notify('Erreur', err.message); }
                 }}
                 style={{
                   flex: 1, backgroundColor: '#E74C3C15', borderRadius: 18,

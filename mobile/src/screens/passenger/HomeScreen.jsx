@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { View, Text, TextInput, TouchableOpacity, FlatList, Alert, ActivityIndicator, Keyboard, ScrollView, Platform, Animated } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, FlatList, ActivityIndicator, Keyboard, ScrollView, Platform, Animated } from 'react-native';
+import { notify } from '../../utils/webAlert';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Toast from 'react-native-toast-message';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -212,9 +213,9 @@ export default function PassengerHomeScreen({ navigation, route }) {
   };
 
   const handleCreate = async () => {
-    if (!budget || !pickupText || !dropoffText) return Alert.alert('Champs manquants', 'Remplissez tous les champs');
-    if (parseInt(budget) < 100) return Alert.alert('Budget trop faible', 'Le budget minimum est de 100 FCFA');
-    if (!pickupCoord || !dropoffCoord) return Alert.alert('Adresses invalides', 'Sélectionnez des adresses dans la liste de suggestions');
+    if (!budget || !pickupText || !dropoffText) return notify('Champs manquants', 'Remplissez tous les champs');
+    if (parseInt(budget) < 100) return notify('Budget trop faible', 'Le budget minimum est de 100 FCFA');
+    if (!pickupCoord || !dropoffCoord) return notify('Adresses invalides', 'Sélectionnez des adresses dans la liste de suggestions');
     setLoading(true);
     try {
       const res = await createRide({
@@ -233,7 +234,7 @@ export default function PassengerHomeScreen({ navigation, route }) {
         catch {}
       }
       if (res.success) navigation.navigate('Negotiation');
-    } catch (err) { Alert.alert('Erreur', err.message); }
+    } catch (err) { notify('Erreur', err.message); }
     finally { setLoading(false); }
   };
 

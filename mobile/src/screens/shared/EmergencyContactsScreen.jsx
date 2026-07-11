@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import ScreenLayout from '../../components/ScreenLayout';
 import { f } from '../../theme/fonts';
 import apiClient from '../../api/client';
+import { notify, confirmAsync } from '../../utils/webAlert';
 
 const RELATIONS = ['Famille', 'Ami(e)', 'Conjoint(e)', 'Parent', 'Collègue', 'Autre'];
 
@@ -25,7 +26,7 @@ export default function EmergencyContactsScreen({ navigation }) {
   useEffect(() => { fetchContacts(); }, []);
 
   const handleAdd = async () => {
-    if (!name.trim() || !phone.trim()) return Alert.alert('Champs requis', 'Nom et téléphone sont obligatoires');
+    if (!name.trim() || !phone.trim()) return notify('Champs requis', 'Nom et téléphone sont obligatoires');
     setSaving(true);
     try {
       const res = await apiClient.post('/sos/contacts', { name: name.trim(), phone: phone.trim(), relation });
@@ -34,20 +35,17 @@ export default function EmergencyContactsScreen({ navigation }) {
         setShowForm(false);
         setName(''); setPhone(''); setRelation('Famille');
       }
-    } catch (err) { Alert.alert('Erreur', err.message); }
+    } catch (err) { notify('Erreur', err.message); }
     finally { setSaving(false); }
   };
 
-  const handleDelete = (id, contactName) => {
-    Alert.alert('Supprimer', `Retirer ${contactName} de vos contacts d'urgence ?`, [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: async () => {
-        try {
-          await apiClient.delete(`/sos/contacts/${id}`);
-          setContacts(prev => prev.filter(c => c.id !== id));
-        } catch (err) { Alert.alert('Erreur', err.message); }
-      }},
-    ]);
+  const handleDelete = async (id, contactName) => {
+    const ok = await confirmAsync('Supprimer', `Retirer ${contactName} de vos contacts d'urgence ?`, { confirmText: 'Supprimer', destructive: true });
+    if (!ok) return;
+    try {
+      await apiClient.delete(`/sos/contacts/${id}`);
+      setContacts(prev => prev.filter(c => c.id !== id));
+    } catch (err) { notify('Erreur', err.message); }
   };
 
   return (

@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import {
-  View, Text, TouchableOpacity, TextInput, Alert,
+  View, Text, TouchableOpacity, TextInput,
   ScrollView, StyleSheet, ActivityIndicator, Platform,
 } from 'react-native';
 import ScreenLayout from '../../components/ScreenLayout';
 import { f } from '../../theme/fonts';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/auth.store';
+import { notify } from '../../utils/webAlert';
 
 const C = {
   bg:     '#0D0D1A',
@@ -77,18 +78,20 @@ export default function RatingScreen({ route, navigation }) {
     setTags(prev => prev.includes(key) ? prev.filter(t => t !== key) : [...prev, key]);
 
   const handleSubmit = async () => {
-    if (score === 0) return Alert.alert('Note manquante', 'Sélectionnez une note avant de valider.');
+    if (score === 0) return notify('Note manquante', 'Sélectionnez une note avant de valider.');
     setLoading(true);
     try {
       const res = await apiClient.post('/reviews', { rideId, score, comment, tags });
       if (res.success) {
-        if (ride) navigation.replace('RideReceipt', { ride: { ...ride, review: { score, comment } } });
-        else Alert.alert('Merci !', 'Votre avis a été enregistré.', [
-          { text: 'OK', onPress: () => navigation.replace(homeTab) },
-        ]);
+        if (ride) {
+          navigation.replace('RideReceipt', { ride: { ...ride, review: { score, comment } } });
+        } else {
+          notify('Merci !', 'Votre avis a été enregistré.', 'success');
+          navigation.replace(homeTab);
+        }
       }
     } catch (err) {
-      Alert.alert('Erreur', err?.message || 'Une erreur est survenue.');
+      notify('Erreur', err?.message || 'Une erreur est survenue.');
     } finally { setLoading(false); }
   };
 

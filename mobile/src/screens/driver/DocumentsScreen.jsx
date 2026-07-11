@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, FlatList, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, FlatList, ActivityIndicator } from 'react-native';
 import ScreenLayout from '../../components/ScreenLayout';
 import { f } from '../../theme/fonts';
 import * as ImagePicker from 'expo-image-picker';
 import apiClient from '../../api/client';
+import { notify } from '../../utils/webAlert';
 
 const DOC_TYPES = [
   { key: 'LICENSE', label: 'Permis de conduire', icon: '🪪' },
@@ -41,7 +42,7 @@ export default function DocumentsScreen({ navigation }) {
   const handleUpload = async (type) => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permission refusée', 'Autorisez l\'accès à la galerie dans les paramètres.');
+      notify('Permission refusée', 'Autorisez l\'accès à la galerie dans les paramètres.');
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -65,9 +66,9 @@ export default function DocumentsScreen({ navigation }) {
       });
       if (res.success) {
         setDocuments(prev => [res.data, ...prev.filter(d => d.type !== type)]);
-        Alert.alert('✅ Document envoyé', 'Votre document est en cours de vérification');
+        notify('✅ Document envoyé', 'Votre document est en cours de vérification', 'success');
       }
-    } catch (err) { Alert.alert('Erreur', err?.message || 'Impossible d\'envoyer le document.'); }
+    } catch (err) { notify('Erreur', err?.message || 'Impossible d\'envoyer le document.'); }
     finally { setUploading(null); }
   };
 

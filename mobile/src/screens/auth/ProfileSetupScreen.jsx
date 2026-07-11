@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert, Image, Platform } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, Image, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/auth.store';
 import { connectSocket } from '../../services/socket.service';
+import { notify } from '../../utils/webAlert';
 
 const VEHICLE_TYPES = ['MOTO', 'TRICYCLE', 'SEDAN', 'SUV', 'MINIVAN'];
 
@@ -29,10 +30,10 @@ export default function ProfileSetupScreen({ navigation }) {
   };
 
   const handleSubmit = async () => {
-    if (!name.trim()) return Alert.alert('Votre nom est requis');
+    if (!name.trim()) return notify('Votre nom est requis', '');
     if (role === 'DRIVER') {
       if (!vehicle.brand || !vehicle.model || !vehicle.plateNumber || !vehicle.color || !vehicle.year) {
-        return Alert.alert('Informations véhicule incomplètes');
+        return notify('Informations véhicule incomplètes', '');
       }
     }
     setLoading(true);
@@ -45,7 +46,7 @@ export default function ProfileSetupScreen({ navigation }) {
       if (role === 'DRIVER') {
         const vRes = await apiClient.post('/drivers/vehicle', { ...vehicle, year: parseInt(vehicle.year) });
         if (!vRes.success) {
-          Alert.alert('Erreur véhicule', vRes.message || 'Impossible d\'enregistrer le véhicule. Vérifiez le numéro de plaque.');
+          notify('Erreur véhicule', vRes.message || 'Impossible d\'enregistrer le véhicule. Vérifiez le numéro de plaque.');
           return;
         }
       }
@@ -58,7 +59,7 @@ export default function ProfileSetupScreen({ navigation }) {
       connectSocket();
 
     } catch (err) {
-      Alert.alert('Erreur', err.message || 'Impossible de sauvegarder le profil');
+      notify('Erreur', err.message || 'Impossible de sauvegarder le profil');
     } finally { setLoading(false); }
   };
 

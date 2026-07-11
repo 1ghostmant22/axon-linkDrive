@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert, ActivityIndicator, Platform } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, Platform } from 'react-native';
 import ScreenLayout from '../../components/ScreenLayout';
 import { f } from '../../theme/fonts';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/auth.store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { notify } from '../../utils/webAlert';
 
 const VEHICLE_TYPES = ['MOTO', 'TRICYCLE', 'SEDAN', 'SUV', 'MINIVAN'];
 const VEHICLE_LABELS = { MOTO: 'Moto', TRICYCLE: 'Tricycle (Kéké)', SEDAN: 'Berline', SUV: 'SUV / 4x4', MINIVAN: 'Minivan' };
@@ -64,7 +65,7 @@ export default function EditProfileScreen({ navigation }) {
   }, []);
 
   const handleSave = async () => {
-    if (!name.trim()) return Alert.alert('Erreur', 'Le nom est requis');
+    if (!name.trim()) return notify('Erreur', 'Le nom est requis');
     setSaving(true);
     try {
       const profileRes = await apiClient.patch('/users/me', { name: name.trim(), email: email.trim() });
@@ -81,11 +82,10 @@ export default function EditProfileScreen({ navigation }) {
         });
       }
 
-      Alert.alert('Succès ✅', 'Profil mis à jour', [
-        { text: 'OK', onPress: () => navigation.goBack() },
-      ]);
+      notify('Succès ✅', 'Profil mis à jour', 'success');
+      navigation.goBack();
     } catch (err) {
-      Alert.alert('Erreur', err.message || 'Échec de la mise à jour');
+      notify('Erreur', err.message || 'Échec de la mise à jour');
     } finally { setSaving(false); }
   };
 

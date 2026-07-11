@@ -1,10 +1,11 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { View, Text, TouchableOpacity, FlatList, Alert, ActivityIndicator, TextInput, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, FlatList, ActivityIndicator, TextInput, ScrollView } from 'react-native';
 import ScreenLayout from '../../components/ScreenLayout';
 import { f } from '../../theme/fonts';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import apiClient from '../../api/client';
 import { searchAddress } from '../../services/geocoding.service';
+import { notify, confirmAsync } from '../../utils/webAlert';
 
 const STATUS_COLORS = { SCHEDULED: '#3B82F6', DISPATCHED: '#22C55E', CANCELLED: '#8A8A9A' };
 const STATUS_LABELS = { SCHEDULED: 'Programmée', DISPATCHED: 'Lancée', CANCELLED: 'Annulée' };
@@ -93,8 +94,8 @@ export default function ScheduledRidesScreen({ navigation }) {
   };
 
   const handleCreate = async () => {
-    if (!pickupCoord || !dropoffCoord || !budget) return Alert.alert('Champs manquants', 'Remplissez tous les champs');
-    if (scheduledDate <= new Date(Date.now() + 30 * 60 * 1000)) return Alert.alert('Date invalide', 'Minimum 30 minutes à l\'avance');
+    if (!pickupCoord || !dropoffCoord || !budget) return notify('Champs manquants', 'Remplissez tous les champs');
+    if (scheduledDate <= new Date(Date.now() + 30 * 60 * 1000)) return notify('Date invalide', 'Minimum 30 minutes à l\'avance');
     setSaving(true);
     try {
       const res = await apiClient.post('/scheduled', {
@@ -108,9 +109,9 @@ export default function ScheduledRidesScreen({ navigation }) {
         setRides(prev => [res.data, ...prev]);
         setShowForm(false);
         resetForm();
-        Alert.alert('✅ Course programmée', `Votre course sera lancée le ${scheduledDate.toLocaleDateString('fr-FR')} à ${scheduledDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`);
+        notify('✅ Course programmée', `Votre course sera lancée le ${scheduledDate.toLocaleDateString('fr-FR')} à ${scheduledDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`, 'success');
       }
-    } catch (err) { Alert.alert('Erreur', err.message); }
+    } catch (err) { notify('Erreur', err.message); }
     finally { setSaving(false); }
   };
 
@@ -119,16 +120,13 @@ export default function ScheduledRidesScreen({ navigation }) {
     setBudget(''); setScheduledDate(new Date(Date.now() + 2 * 60 * 60 * 1000));
   };
 
-  const handleCancel = (id) => {
-    Alert.alert('Annuler', 'Annuler cette course programmée ?', [
-      { text: 'Non', style: 'cancel' },
-      { text: 'Oui', style: 'destructive', onPress: async () => {
-        try {
-          await apiClient.patch(`/scheduled/${id}/cancel`);
-          setRides(prev => prev.map(r => r.id === id ? { ...r, status: 'CANCELLED' } : r));
-        } catch (err) { Alert.alert('Erreur', err.message); }
-      }},
-    ]);
+  const handleCancel = async (id) => {
+    const ok = await confirmAsync('Annuler', 'Annuler cette course programmée ?', { confirmText: 'Oui', cancelText: 'Non', destructive: true });
+    if (!ok) return;
+    try {
+      await apiClient.patch(`/scheduled/${id}/cancel`);
+      setRides(prev => prev.map(r => r.id === id ? { ...r, status: 'CANCELLED' } : r));
+    } catch (err) { notify('Erreur', err.message); }
   };
 
   const formatDate = (d) => {

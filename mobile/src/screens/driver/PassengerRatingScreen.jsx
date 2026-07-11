@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import {
   View, Text, TextInput, StyleSheet, TouchableOpacity, ScrollView,
-  ActivityIndicator, Alert, Platform,
+  ActivityIndicator, Platform,
 } from 'react-native';
 import ScreenLayout from '../../components/ScreenLayout';
 import { f } from '../../theme/fonts';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../../api/client';
+import { notify } from '../../utils/webAlert';
 
 const COLORS = { bg: '#0D0D1A', card: '#12121F', accent: '#E8593C', line: '#1E1E3A', fg: '#EEEEF5', muted: '#6B6B80' };
 
@@ -34,11 +35,10 @@ export default function PassengerRatingScreen({ route, navigation }) {
     setLoading(true);
     try {
       await api.post('/reviews/passenger', { rideId, score: rating, comment: comment.trim(), tags });
-      Alert.alert('Merci !', 'Votre évaluation a été soumise.', [
-        { text: 'OK', onPress: () => navigation.navigate('DriverTabs') },
-      ]);
+      notify('Merci !', 'Votre évaluation a été soumise.', 'success');
+      navigation.navigate('DriverTabs');
     } catch (e) {
-      Alert.alert('Erreur', e?.message || 'Une erreur est survenue.');
+      notify('Erreur', e?.message || 'Une erreur est survenue.');
     } finally { setLoading(false); }
   };
 

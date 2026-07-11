@@ -1,9 +1,10 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, RefreshControl, ActivityIndicator } from 'react-native';
 import ScreenLayout from '../../components/ScreenLayout';
 import { f } from '../../theme/fonts';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/auth.store';
+import { notify, confirmAsync } from '../../utils/webAlert';
 
 const TX_STYLES = {
   CREDIT:             { color: '#22C55E', prefix: '+', emoji: '💰' },
@@ -26,9 +27,9 @@ export default function WalletScreen({ navigation }) {
     try {
       const res = await apiClient.get('/wallet');
       if (res.success) setWallet(res.data);
-      else Alert.alert('Erreur', 'Impossible de charger le wallet');
+      else notify('Erreur', 'Impossible de charger le wallet');
     } catch (err) {
-      if (err.message) Alert.alert('Erreur', err.message);
+      if (err.message) notify('Erreur', err.message);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -39,29 +40,23 @@ export default function WalletScreen({ navigation }) {
 
   const handleWithdraw = async () => {
     const amt = parseInt(amount);
-    if (!amt || amt < 1000) return Alert.alert('Erreur', 'Minimum 1 000 FCFA');
-    if (!wallet || amt > wallet.balance) return Alert.alert('Erreur', 'Solde insuffisant');
-    if (!phone || phone.length < 8) return Alert.alert('Erreur', 'Numéro invalide');
+    if (!amt || amt < 1000) return notify('Erreur', 'Minimum 1 000 FCFA');
+    if (!wallet || amt > wallet.balance) return notify('Erreur', 'Solde insuffisant');
+    if (!phone || phone.length < 8) return notify('Erreur', 'Numéro invalide');
 
-    Alert.alert(
-      'Confirmer le retrait',
-      `Retirer ${amt.toLocaleString()} FCFA vers ${phone} ?`,
-      [
-        { text: 'Annuler', style: 'cancel' },
-        { text: 'Confirmer', onPress: async () => {
-          setWithdrawing(true);
-          try {
-            const res = await apiClient.post('/wallet/withdraw', { amount: amt, phone });
-            Alert.alert('Succès ✅', res.message || 'Retrait initié');
-            setShowWithdraw(false);
-            setAmount('');
-            fetchWallet();
-          } catch (err) {
-            Alert.alert('Erreur', err.message || 'Échec du retrait');
-          } finally { setWithdrawing(false); }
-        }},
-      ]
-    );
+    const ok = await confirmAsync('Confirmer le retrait', `Retirer ${amt.toLocaleString()} FCFA vers ${phone} ?`);
+    if (!ok) return;
+
+    setWithdrawing(true);
+    try {
+      const res = await apiClient.post('/wallet/withdraw', { amount: amt, phone });
+      notify('Succès ✅', res.message || 'Retrait initié', 'success');
+      setShowWithdraw(false);
+      setAmount('');
+      fetchWallet();
+    } catch (err) {
+      notify('Erreur', err.message || 'Échec du retrait');
+    } finally { setWithdrawing(false); }
   };
 
   if (loading) {
