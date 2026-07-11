@@ -59,6 +59,9 @@ services:
         sync: false
       - key: CLOUDINARY_API_SECRET
         sync: false
+      # Sentry — monitoring d'erreurs, optionnel (désactivé si absent)
+      - key: SENTRY_DSN
+        sync: false
 
   # ── Admin Dashboard (static) ─────────────────
   - type: web
