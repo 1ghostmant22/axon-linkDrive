@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  View, Text, TouchableOpacity, TextInput, Alert,
+  View, Text, TouchableOpacity, TextInput,
   ActivityIndicator, ScrollView, StyleSheet, Platform,
 } from 'react-native';
 import ScreenLayout from '../../components/ScreenLayout';
 import { f } from '../../theme/fonts';
 import apiClient from '../../api/client';
 import { getSocket } from '../../services/socket.service';
+import { notify } from '../../utils/webAlert';
 
 const C = {
   bg:      '#0D0D1A',
@@ -42,7 +43,7 @@ export default function SubscriptionScreen({ navigation }) {
       socket.on('subscription:activated', ({ plan, message }) => {
         clearInterval(pollingRef.current);
         fetchSubscription();
-        Alert.alert('🎉 Abonnement activé !', message || `Plan ${plan === 'WEEKLY' ? 'hebdomadaire' : 'mensuel'} actif.`);
+        notify('🎉 Abonnement activé !', message || `Plan ${plan === 'WEEKLY' ? 'hebdomadaire' : 'mensuel'} actif.`, 'success');
       });
     }
     return () => {
@@ -61,13 +62,13 @@ export default function SubscriptionScreen({ navigation }) {
         setDaysLeft(res.data.daysLeft);
       }
     } catch {
-      Alert.alert('Erreur', 'Impossible de charger l\'abonnement. Vérifiez votre connexion.');
+      notify('Erreur', 'Impossible de charger l\'abonnement. Vérifiez votre connexion.');
     } finally { setLoading(false); }
   };
 
   const handleSubscribe = async () => {
     if (!phone || phone.replace(/\s/g, '').length < 8)
-      return Alert.alert('Numéro requis', 'Entrez votre numéro Mobile Money.');
+      return notify('Numéro requis', 'Entrez votre numéro Mobile Money.');
     setPaying(true);
     try {
       const res = await apiClient.post('/subscriptions/initiate', { plan: selectedPlan, phone });
@@ -75,14 +76,15 @@ export default function SubscriptionScreen({ navigation }) {
         const pid = res.data.paymentId;
         setPaymentId(pid);
         const plan = PLANS.find(p => p.key === selectedPlan);
-        Alert.alert(
+        notify(
           'Confirmez sur votre téléphone',
           `Une demande de ${plan.price.toLocaleString()} FCFA a été envoyée au ${phone}. Confirmez dans votre app Mobile Money.`,
-          [{ text: 'OK', onPress: () => startPolling(pid) }]
+          'info'
         );
+        startPolling(pid);
       }
     } catch (err) {
-      Alert.alert('Erreur', err?.message || 'Impossible d\'initier le paiement');
+      notify('Erreur', err?.message || 'Impossible d\'initier le paiement');
     } finally { setPaying(false); }
   };
 
@@ -96,12 +98,12 @@ export default function SubscriptionScreen({ navigation }) {
         if (res.data?.status === 'SUCCESS') {
           clearInterval(pollingRef.current);
           await fetchSubscription();
-          Alert.alert('🎉 Abonnement activé !', 'Vous pouvez maintenant accéder aux courses.');
+          notify('🎉 Abonnement activé !', 'Vous pouvez maintenant accéder aux courses.', 'success');
         }
       } catch {}
       if (attempts >= 12) {
         clearInterval(pollingRef.current);
-        Alert.alert('Délai dépassé', 'Vérifiez votre paiement ou contactez le support.');
+        notify('Délai dépassé', 'Vérifiez votre paiement ou contactez le support.');
       }
     }, 10000);
   };

@@ -1,10 +1,11 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { View, Text, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
 import { f } from '../../theme/fonts';
 import apiClient from '../../api/client';
 import { getSocket } from '../../services/socket.service';
 import { useAuthStore } from '../../store/auth.store';
 import ScreenLayout from '../../components/ScreenLayout';
+import { notify } from '../../utils/webAlert';
 
 const formatTime = (date) =>
   new Date(date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -105,7 +106,7 @@ export default function ChatScreen({ navigation, route }) {
         if (res.success) addMessage(res.data);
       } catch (e) {
         setText(trimmed);
-        Alert.alert('Erreur', e?.message || 'Impossible d\'envoyer le message.');
+        notify('Erreur', e?.message || 'Impossible d\'envoyer le message.');
       }
     }
     setSending(false);

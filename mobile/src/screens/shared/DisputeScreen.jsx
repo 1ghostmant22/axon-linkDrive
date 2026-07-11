@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, TextInput, ScrollView, Alert, ActivityIndicator, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, ScrollView, ActivityIndicator, Platform } from 'react-native';
 import ScreenLayout from '../../components/ScreenLayout';
 import { f } from '../../theme/fonts';
 import apiClient from '../../api/client';
+import { notify } from '../../utils/webAlert';
 
 const TYPES = [
   { key: 'WRONG_ROUTE',   label: 'Mauvais itinéraire',    emoji: '🗺️' },
@@ -19,20 +20,17 @@ export default function DisputeScreen({ navigation, route }) {
   const [loading, setLoading]       = useState(false);
 
   const handleSubmit = async () => {
-    if (!type) return Alert.alert('Choisissez un type de signalement');
+    if (!type) return notify('Choisissez un type de signalement', '');
     if (description.trim().length < 10)
-      return Alert.alert('Description trop courte', 'Décrivez le problème en au moins 10 caractères.');
+      return notify('Description trop courte', 'Décrivez le problème en au moins 10 caractères.');
 
     setLoading(true);
     try {
       await apiClient.post('/disputes', { rideId, type, description: description.trim() });
-      Alert.alert(
-        'Signalement envoyé ✅',
-        'Notre équipe va examiner votre signalement et vous contactera si nécessaire.',
-        [{ text: 'OK', onPress: () => navigation.goBack() }]
-      );
+      notify('Signalement envoyé ✅', 'Notre équipe va examiner votre signalement et vous contactera si nécessaire.', 'success');
+      navigation.goBack();
     } catch (err) {
-      Alert.alert('Erreur', err.message || 'Impossible d\'envoyer le signalement');
+      notify('Erreur', err.message || 'Impossible d\'envoyer le signalement');
     } finally { setLoading(false); }
   };
 

@@ -11,6 +11,7 @@ import { useNegotiationStore } from '../../store/negotiation.store';
 import { useAuthStore } from '../../store/auth.store';
 import { getSocket, onSocketStatusChange } from '../../services/socket.service';
 import apiClient from '../../api/client';
+import { notify } from '../../utils/webAlert';
 
 const C = {
   bg:      '#08080F',
@@ -289,6 +290,13 @@ export default function AvailableRidesScreen({ navigation }) {
       });
       socket.off('offer:countered').on('offer:countered', ({ offerId, rideId, newPrice, round }) => {
         setCounterOffers(prev => ({ ...prev, [rideId]: { offerId, newPrice, round } }));
+        // La contre-offre est de toute façon affichée dans la carte de course (boutons
+        // Accepter/Refuser inline) — sur web on se contente d'un toast informatif, car
+        // Alert.alert n'y fonctionne pas.
+        if (Platform.OS === 'web') {
+          notify('🔄 Contre-offre reçue', `Le passager propose ${newPrice?.toLocaleString()} FCFA (tour ${round})`, 'info');
+          return;
+        }
         Alert.alert(
           '🔄 Contre-offre reçue',
           `Le passager propose ${newPrice?.toLocaleString()} FCFA (tour ${round})`,
@@ -301,7 +309,7 @@ export default function AvailableRidesScreen({ navigation }) {
               try {
                 const res = await apiClient.patch(`/offers/${offerId}/driver-accept`);
                 if (res.success) navigation.navigate('RideInProgress', { ride: res.data.ride });
-              } catch (err) { Alert.alert('Erreur', err.message || 'Impossible d\'accepter'); }
+              } catch (err) { notify('Erreur', err.message || 'Impossible d\'accepter'); }
               setCounterOffers(prev => { const n = { ...prev }; delete n[rideId]; return n; });
             }},
           ]
@@ -314,6 +322,11 @@ export default function AvailableRidesScreen({ navigation }) {
         setActiveRide(confirmedRide || null);
         const passengerName = confirmedRide?.passenger?.name || 'Le passager';
         const price = confirmedRide?.finalPrice?.toLocaleString() || '—';
+        if (Platform.OS === 'web') {
+          notify('✅ Course acceptée !', `${passengerName} a confirmé votre offre à ${price} FCFA. Démarrez dès que le passager monte à bord.`, 'success');
+          navigation.navigate('RideInProgress', { ride: confirmedRide, rideId });
+          return;
+        }
         Alert.alert(
           '✅ Course acceptée !',
           `${passengerName} a confirmé votre offre à ${price} FCFA.\n\nDémarrez dès que le passager monte à bord.`,
@@ -332,7 +345,7 @@ export default function AvailableRidesScreen({ navigation }) {
           }
           return prev;
         });
-        Alert.alert('Offre refusée', 'Le passager a décliné votre offre');
+        notify('Offre refusée', 'Le passager a décliné votre offre');
       });
     };
 
@@ -380,7 +393,7 @@ export default function AvailableRidesScreen({ navigation }) {
 
   const handleOffer = async (ride, priceStr, msg) => {
     const price = parseInt(priceStr);
-    if (!price || price < 100) return Alert.alert('Prix invalide', 'Minimum 100 FCFA');
+    if (!price || price < 100) return notify('Prix invalide', 'Minimum 100 FCFA');
     setSubmitting(ride.id);
     try {
       const res = await makeOffer(ride.id, price, msg);
@@ -388,10 +401,10 @@ export default function AvailableRidesScreen({ navigation }) {
         // Garder la course visible avec l'état "offre envoyée"
         setOfferSent(prev => ({ ...prev, [ride.id]: { offerId: res.data?.id, price } }));
       } else {
-        Alert.alert('Erreur', res.message || "Impossible d'envoyer l'offre");
+        notify('Erreur', res.message || "Impossible d'envoyer l'offre");
       }
     } catch (err) {
-      Alert.alert('Erreur', err.message || "Impossible d'envoyer l'offre");
+      notify('Erreur', err.message || "Impossible d'envoyer l'offre");
     } finally { setSubmitting(null); }
   };
 
@@ -404,7 +417,7 @@ export default function AvailableRidesScreen({ navigation }) {
         setCounterOffers(prev => { const n = { ...prev }; delete n[rideId]; return n; });
         navigation.navigate('RideInProgress', { ride: res.data?.ride, rideId });
       }
-    } catch (err) { Alert.alert('Erreur', err.message || "Impossible d'accepter"); }
+    } catch (err) { notify('Erreur', err.message || "Impossible d'accepter"); }
   };
 
   const handleRejectCounter = async ({ offerId }, rideId) => {
@@ -413,7 +426,7 @@ export default function AvailableRidesScreen({ navigation }) {
       // Retirer l'état contre-offre mais garder la course (le chauffeur peut refaire une offre)
       setOfferSent(prev => { const n = { ...prev }; delete n[rideId]; return n; });
       setCounterOffers(prev => { const n = { ...prev }; delete n[rideId]; return n; });
-    } catch (err) { Alert.alert('Erreur', err.message || "Impossible de refuser"); }
+    } catch (err) { notify('Erreur', err.message || "Impossible de refuser"); }
   };
 
   const toggleOnline = async () => {

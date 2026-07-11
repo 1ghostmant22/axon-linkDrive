@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
-  ActivityIndicator, Alert, KeyboardAvoidingView, Platform,
+  ActivityIndicator, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import ScreenLayout from '../../components/ScreenLayout';
 import { f } from '../../theme/fonts';
 import apiClient from '../../api/client';
+import { notify } from '../../utils/webAlert';
 
 const QUICK_AMOUNTS = [500, 1000, 2000, 5000];
 
@@ -32,19 +33,19 @@ export default function WalletScreen({ navigation }) {
 
   const topUp = async () => {
     const amt = parseInt(amount, 10);
-    if (!amt || amt < 100) return Alert.alert('Montant invalide', 'Minimum 100 FCFA');
+    if (!amt || amt < 100) return notify('Montant invalide', 'Minimum 100 FCFA');
     setTopping(true);
     try {
       const res = await apiClient.post('/wallet/topup', { amount: amt, phone: phone || undefined });
       if (res.success) {
         setAmount('');
-        Alert.alert('Rechargé !', `${amt.toLocaleString()} FCFA ajoutés à votre portefeuille`);
+        notify('Rechargé !', `${amt.toLocaleString()} FCFA ajoutés à votre portefeuille`, 'success');
         fetchBalance();
       } else {
-        Alert.alert('Erreur', res.message || 'Échec du rechargement');
+        notify('Erreur', res.message || 'Échec du rechargement');
       }
     } catch (e) {
-      Alert.alert('Erreur', 'Impossible de recharger pour le moment');
+      notify('Erreur', 'Impossible de recharger pour le moment');
     } finally { setTopping(false); }
   };
 

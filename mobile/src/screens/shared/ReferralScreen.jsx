@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, TextInput, Share, Alert, ActivityIndicator, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, Share, ActivityIndicator, ScrollView } from 'react-native';
 import ScreenLayout from '../../components/ScreenLayout';
 import { f } from '../../theme/fonts';
 import apiClient from '../../api/client';
+import { notify } from '../../utils/webAlert';
 
 export default function ReferralScreen({ navigation }) {
   const [data, setData]       = useState(null);
@@ -22,14 +23,14 @@ export default function ReferralScreen({ navigation }) {
   };
 
   const handleApply = async () => {
-    if (!code.trim()) return Alert.alert('Entrez un code');
+    if (!code.trim()) return notify('Entrez un code', '');
     setApplying(true);
     try {
       const res = await apiClient.post('/referral/apply', { code: code.trim() });
-      Alert.alert('Succès ✅', res.message);
+      notify('Succès ✅', res.message, 'success');
       setCode('');
     } catch (err) {
-      Alert.alert('Erreur', err.message || 'Code invalide');
+      notify('Erreur', err.message || 'Code invalide');
     } finally { setApplying(false); }
   };
 

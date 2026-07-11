@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, TextInput, Alert, ActivityIndicator, StyleSheet, Platform } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, TextInput, ActivityIndicator, StyleSheet, Platform } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import ScreenLayout from '../../components/ScreenLayout';
 import { f } from '../../theme/fonts';
 import { useNegotiationStore } from '../../store/negotiation.store';
 import { getSocket } from '../../services/socket.service';
 import apiClient from '../../api/client';
+import { notify, confirmAsync } from '../../utils/webAlert';
 
 const TIMEOUT_SECONDS = 5 * 60; // 5 min
 
@@ -38,11 +39,8 @@ export default function NegotiationScreen({ navigation }) {
       apiClient.patch(`/rides/${currentRide.id}/cancel`, { reason: 'Délai de négociation expiré' }).catch(() => {});
     }
     reset();
-    Alert.alert(
-      '⏰ Délai expiré',
-      'Aucun chauffeur n\'a répondu dans le temps imparti.',
-      [{ text: 'OK', onPress: () => navigation.navigate('PassengerTabs') }]
-    );
+    notify('⏰ Délai expiré', 'Aucun chauffeur n\'a répondu dans le temps imparti.', 'info');
+    navigation.navigate('PassengerTabs');
   }, [timeLeft]);
 
   // Polling de secours sur web (socket peut être lent à s'établir)
@@ -82,7 +80,7 @@ export default function NegotiationScreen({ navigation }) {
       useNegotiationStore.setState(state => ({
         offers: state.offers.filter(o => o.id !== offerId),
       }));
-      Alert.alert('Contre-offre refusée', 'Le chauffeur a décliné votre contre-offre.');
+      notify('Contre-offre refusée', 'Le chauffeur a décliné votre contre-offre.');
     });
 
     socket.on('ride:confirmed', ({ rideId }) => {
@@ -92,11 +90,9 @@ export default function NegotiationScreen({ navigation }) {
     socket.on('ride:expired', () => {
       if (hasExpiredRef.current) return;
       hasExpiredRef.current = true;
-      Alert.alert(
-        '⏰ Temps écoulé',
-        'Aucun chauffeur n\'a répondu à votre demande. Réessayez.',
-        [{ text: 'OK', onPress: () => { reset(); navigation.navigate('PassengerTabs'); } }]
-      );
+      notify('⏰ Temps écoulé', 'Aucun chauffeur n\'a répondu à votre demande. Réessayez.', 'info');
+      reset();
+      navigation.navigate('PassengerTabs');
     });
 
     return () => {
@@ -117,32 +113,29 @@ export default function NegotiationScreen({ navigation }) {
         navigation.replace('RideInProgress', { ride });
       }
     } catch (err) {
-      Alert.alert('Erreur', err.message || 'Impossible d\'accepter l\'offre');
+      notify('Erreur', err.message || 'Impossible d\'accepter l\'offre');
     } finally { setAccepting(null); }
   };
 
   const handleCounter = async (offer) => {
     const price = counterPrices[offer.id];
-    if (!price) return Alert.alert('Entrez un prix');
+    if (!price) return notify('Entrez un prix', '');
     const p = parseInt(price);
-    if (p <= 0) return Alert.alert('Prix invalide', 'Le prix doit être supérieur à 0');
-    if (p >= offer.price) return Alert.alert('Prix invalide', 'Votre contre-offre doit être inférieure au prix proposé');
+    if (p <= 0) return notify('Prix invalide', 'Le prix doit être supérieur à 0');
+    if (p >= offer.price) return notify('Prix invalide', 'Votre contre-offre doit être inférieure au prix proposé');
     await counterOffer(offer.id, p);
     setCounterPrices(prev => ({ ...prev, [offer.id]: '' }));
-    Alert.alert('Contre-offre envoyée', `${p.toLocaleString()} FCFA proposé au chauffeur`);
+    notify('Contre-offre envoyée', `${p.toLocaleString()} FCFA proposé au chauffeur`, 'success');
   };
 
-  const handleCancel = () => {
-    Alert.alert('Annuler la recherche ?', 'Vous ne recevrez plus d\'offres.', [
-      { text: 'Non', style: 'cancel' },
-      { text: 'Oui, annuler', style: 'destructive', onPress: async () => {
-        try {
-          if (currentRide?.id) await apiClient.patch(`/rides/${currentRide.id}/cancel`, { reason: 'Annulé par le passager' });
-        } catch {}
-        reset();
-        navigation.navigate('PassengerTabs');
-      }},
-    ]);
+  const handleCancel = async () => {
+    const ok = await confirmAsync('Annuler la recherche ?', 'Vous ne recevrez plus d\'offres.', { confirmText: 'Oui, annuler', cancelText: 'Non', destructive: true });
+    if (!ok) return;
+    try {
+      if (currentRide?.id) await apiClient.patch(`/rides/${currentRide.id}/cancel`, { reason: 'Annulé par le passager' });
+    } catch {}
+    reset();
+    navigation.navigate('PassengerTabs');
   };
 
   const renderOffer = ({ item }) => (

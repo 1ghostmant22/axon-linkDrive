@@ -1,12 +1,13 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   View, Text, TouchableOpacity, ScrollView, TextInput,
-  Alert, ActivityIndicator, Modal, RefreshControl,
+  ActivityIndicator, Modal, RefreshControl,
 } from 'react-native';
 import ScreenLayout from '../../components/ScreenLayout';
 import { f } from '../../theme/fonts';
 import apiClient from '../../api/client';
 import { searchAddress } from '../../services/geocoding.service';
+import { notify, confirmAsync } from '../../utils/webAlert';
 
 const LABELS = [
   { key: 'HOME',  emoji: '🏠', label: 'Domicile' },
@@ -43,7 +44,7 @@ export default function SavedAddressesScreen({ navigation }) {
   }, []);
 
   const handleSave = async () => {
-    if (!selected) return Alert.alert('Sélectionnez une adresse dans la liste');
+    if (!selected) return notify('Sélectionnez une adresse dans la liste', '');
     setSaving(true);
     try {
       await apiClient.put('/addresses', {
@@ -55,24 +56,21 @@ export default function SavedAddressesScreen({ navigation }) {
       });
       await fetchAddresses();
       setModal(null); setSearch(''); setSuggestions([]); setSelected(null);
-    } catch (err) { Alert.alert('Erreur', err.message); }
+    } catch (err) { notify('Erreur', err.message); }
     finally { setSaving(false); }
   };
 
-  const handleDelete = (id) => {
-    Alert.alert('Supprimer cette adresse ?', '', [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: async () => {
-        const snapshot = addresses;
-        setAddresses(prev => prev.filter(a => a.id !== id));
-        try {
-          await apiClient.delete(`/addresses/${id}`);
-        } catch (err) {
-          setAddresses(snapshot);
-          Alert.alert('Erreur', err.message || 'Impossible de supprimer cette adresse.');
-        }
-      }},
-    ]);
+  const handleDelete = async (id) => {
+    const ok = await confirmAsync('Supprimer cette adresse ?', '', { confirmText: 'Supprimer', destructive: true });
+    if (!ok) return;
+    const snapshot = addresses;
+    setAddresses(prev => prev.filter(a => a.id !== id));
+    try {
+      await apiClient.delete(`/addresses/${id}`);
+    } catch (err) {
+      setAddresses(snapshot);
+      notify('Erreur', err.message || 'Impossible de supprimer cette adresse.');
+    }
   };
 
   const getAddress = (key) => addresses.find(a => a.label === key);

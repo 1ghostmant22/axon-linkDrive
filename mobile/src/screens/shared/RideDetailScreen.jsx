@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, Alert,
+  View, Text, ScrollView, TouchableOpacity,
   TextInput, ActivityIndicator, Linking,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -9,6 +9,7 @@ import { f } from '../../theme/fonts';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/auth.store';
 import { useNegotiationStore } from '../../store/negotiation.store';
+import { notify, confirmAsync } from '../../utils/webAlert';
 
 const C = {
   bg:      '#08080F',
@@ -113,31 +114,28 @@ export default function RideDetailScreen({ navigation, route }) {
 
   const handleOffer = async () => {
     const price = parseInt(offerPrice);
-    if (!price || price < 100) return Alert.alert('Prix invalide', 'Minimum 100 FCFA');
+    if (!price || price < 100) return notify('Prix invalide', 'Minimum 100 FCFA');
     setSubmitting(true);
     try {
       const res = await makeOffer(ride.id, price, offerMsg);
       if (res.success) {
-        Alert.alert('Offre envoyée ✓', `${price.toLocaleString()} FCFA proposé`);
+        notify('Offre envoyée ✓', `${price.toLocaleString()} FCFA proposé`, 'success');
         navigation.goBack();
       } else {
-        Alert.alert('Erreur', res.message || "Impossible d'envoyer l'offre");
+        notify('Erreur', res.message || "Impossible d'envoyer l'offre");
       }
-    } catch (err) { Alert.alert('Erreur', err.message || "Impossible d'envoyer l'offre"); }
+    } catch (err) { notify('Erreur', err.message || "Impossible d'envoyer l'offre"); }
     finally { setSubmitting(false); }
   };
 
-  const handleCancelRide = () => {
-    Alert.alert('Annuler la course ?', 'Cette action est irréversible.', [
-      { text: 'Non', style: 'cancel' },
-      { text: 'Oui, annuler', style: 'destructive', onPress: async () => {
-        try {
-          await apiClient.patch(`/rides/${ride.id}/cancel`, { reason: 'Annulé par le passager' });
-          Alert.alert('Course annulée');
-          navigation.goBack();
-        } catch (err) { Alert.alert('Erreur', err.message); }
-      }},
-    ]);
+  const handleCancelRide = async () => {
+    const ok = await confirmAsync('Annuler la course ?', 'Cette action est irréversible.', { confirmText: 'Oui, annuler', cancelText: 'Non', destructive: true });
+    if (!ok) return;
+    try {
+      await apiClient.patch(`/rides/${ride.id}/cancel`, { reason: 'Annulé par le passager' });
+      notify('Course annulée', '', 'success');
+      navigation.goBack();
+    } catch (err) { notify('Erreur', err.message); }
   };
 
   if (loading) return (

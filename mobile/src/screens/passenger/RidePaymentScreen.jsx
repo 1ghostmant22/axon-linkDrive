@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  View, Text, TouchableOpacity, StyleSheet, Alert,
+  View, Text, TouchableOpacity, StyleSheet,
   ActivityIndicator, ScrollView, Animated, Platform,
 } from 'react-native';
 import ScreenLayout from '../../components/ScreenLayout';
 import { f } from '../../theme/fonts';
 import apiClient from '../../api/client';
+import { notify } from '../../utils/webAlert';
 
 const C = {
   bg:       '#08080F',
@@ -54,9 +55,9 @@ export default function RidePaymentScreen({ navigation, route }) {
   }, []);
 
   const handlePay = async () => {
-    if (!method) return Alert.alert('Méthode requise', 'Choisissez comment payer');
+    if (!method) return notify('Méthode requise', 'Choisissez comment payer');
     if (method === 'mobile_money' && !operator)
-      return Alert.alert('Opérateur requis', 'Choisissez un opérateur Mobile Money');
+      return notify('Opérateur requis', 'Choisissez un opérateur Mobile Money');
 
     setLoading(true);
     try {
@@ -72,10 +73,10 @@ export default function RidePaymentScreen({ navigation, route }) {
           Animated.spring(scaleAnim, { toValue: 1, friction: 5, useNativeDriver: true }),
         ]).start();
       } else {
-        Alert.alert('Erreur', res.message || 'Paiement échoué');
+        notify('Erreur', res.message || 'Paiement échoué');
       }
     } catch (e) {
-      Alert.alert('Erreur', e?.message || 'Impossible de traiter le paiement');
+      notify('Erreur', e?.message || 'Impossible de traiter le paiement');
     } finally { setLoading(false); }
   };
 
