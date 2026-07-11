@@ -210,7 +210,7 @@ export default function UsersPage() {
       </div>
 
       {/* Table */}
-      <div className="bg-surface-card border border-line rounded-2xl overflow-hidden">
+      <div className="bg-surface-card border border-line rounded-2xl overflow-x-auto">
         <div className="flex items-center justify-between px-4 py-3 border-b border-line">
           <p className="text-fg-muted text-xs">{total} utilisateur{total > 1 ? 's' : ''}</p>
           {totalPages > 1 && (

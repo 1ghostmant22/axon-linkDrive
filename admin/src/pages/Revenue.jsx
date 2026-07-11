@@ -164,7 +164,7 @@ export default function Revenue() {
       </div>
 
       {/* Recent payments */}
-      <div className="bg-surface-card border border-line rounded-2xl overflow-hidden">
+      <div className="bg-surface-card border border-line rounded-2xl overflow-x-auto">
         <div className="px-5 py-4 border-b border-line">
           <p className="text-fg font-semibold text-sm">Derniers paiements</p>
         </div>

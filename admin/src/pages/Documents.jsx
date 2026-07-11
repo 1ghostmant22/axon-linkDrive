@@ -87,7 +87,7 @@ export default function DocumentsPage() {
           <p className="text-fg-muted text-sm">Aucun document {filter !== 'all' ? STATUS_BADGE[filter]?.label.toLowerCase() : ''}</p>
         </div>
       ) : (
-        <div className="bg-surface-card border border-line rounded-2xl overflow-hidden">
+        <div className="bg-surface-card border border-line rounded-2xl overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line">
