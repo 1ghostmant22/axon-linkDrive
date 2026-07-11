@@ -262,7 +262,7 @@ export default function RidePaymentScreen({ navigation, route }) {
 
 const s = StyleSheet.create({
   safe:    { flex: 1, backgroundColor: C.bg },
-  scroll:  { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 40 },
+  scroll:  { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 100 },
 
   header: { alignItems: 'center', marginBottom: 32 },
   amountBadge: {

@@ -104,8 +104,13 @@ export default function ScreenLayout({
       )}
 
       {/* ── Contenu ── */}
-      <View style={{ flex: 1, alignItems: isDesktop || isTablet ? 'center' : 'stretch' }}>
-        <View style={{ flex: 1, width: '100%', maxWidth: contentMaxWidth }}>
+      <View style={{ flex: 1 }}>
+        <View style={{
+          flex: 1,
+          width: '100%',
+          maxWidth: isDesktop || isTablet ? contentMaxWidth : undefined,
+          alignSelf: isDesktop || isTablet ? 'center' : 'stretch',
+        }}>
           {children}
         </View>
       </View>
