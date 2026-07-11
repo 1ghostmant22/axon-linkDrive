@@ -103,7 +103,9 @@ const initSocket = (server) => {
 
     socket.on('disconnect', async () => {
       if (socket.userRole === 'DRIVER') {
-        await prisma.user.update({ where: { id: socket.userId }, data: { isActive: false } }).catch(() => {});
+        // isOnline reflète la connexion temps réel ; isActive est le statut du compte
+        // (géré par l'admin) et ne doit jamais être modifié par une simple déconnexion.
+        await prisma.user.update({ where: { id: socket.userId }, data: { isOnline: false } }).catch(() => {});
       }
     });
   });
