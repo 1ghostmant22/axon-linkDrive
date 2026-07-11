@@ -84,36 +84,63 @@ export default function PassengerHomeScreen({ navigation, route }) {
       mapRef.current?.animateToRegion(
         { latitude, longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 }, 600
       );
-      const geo = await reverseGeocode(latitude, longitude);
-      setPickupText(geo.label);
+      try {
+        const geo = await reverseGeocode(latitude, longitude);
+        setPickupText(geo.label || 'Ma position');
+      } catch {
+        setPickupText('Ma position');
+      }
     };
 
     if (Platform.OS === 'web') {
-      if (typeof navigator !== 'undefined' && navigator.geolocation) {
+      if (typeof navigator === 'undefined' || !navigator.geolocation) {
+        Alert.alert('GPS indisponible', 'Votre navigateur ne supporte pas la géolocalisation.');
+        setGpsLoading(false);
+        return;
+      }
+
+      const doGetPosition = () => {
         navigator.geolocation.getCurrentPosition(
           async (pos) => {
             try {
               await applyCoords(pos.coords.latitude, pos.coords.longitude);
             } catch (e) {
-              console.warn('[GPS web]', e?.message);
+              console.warn('[GPS web applyCoords]', e?.message);
+              setPickupText('Ma position');
             } finally {
               setGpsLoading(false);
             }
           },
           (err) => {
-            console.warn('[GPS web denied]', err?.message);
-            Toast.show({
-              type: 'info',
-              text1: 'GPS refusé',
-              text2: 'Autorisez la localisation dans votre navigateur ou entrez votre adresse.',
-              visibilityTime: 5000,
-            });
+            console.warn('[GPS web error]', err.code, err.message);
+            const msgs = {
+              1: 'Permission refusée. Dans votre navigateur, cliquez sur 🔒 (barre d\'adresse) → Localisation → Autoriser, puis rechargez.',
+              2: 'Position introuvable. Votre appareil ne peut pas déterminer votre position.',
+              3: 'Délai dépassé. Réessayez ou entrez votre adresse manuellement.',
+            };
+            Alert.alert('Localisation', msgs[err.code] || err.message);
             setGpsLoading(false);
           },
-          { timeout: 15000, maximumAge: 60000, enableHighAccuracy: false }
+          { timeout: 10000, maximumAge: 60000, enableHighAccuracy: false }
         );
+      };
+
+      if (navigator.permissions) {
+        navigator.permissions.query({ name: 'geolocation' })
+          .then(result => {
+            if (result.state === 'denied') {
+              Alert.alert(
+                'Localisation bloquée',
+                'Cliquez sur 🔒 dans la barre d\'adresse → Localisation → Autoriser, puis rechargez la page.'
+              );
+              setGpsLoading(false);
+            } else {
+              doGetPosition();
+            }
+          })
+          .catch(() => doGetPosition());
       } else {
-        setGpsLoading(false);
+        doGetPosition();
       }
       return;
     }
