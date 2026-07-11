@@ -79,20 +79,7 @@ export default function PassengerHomeScreen({ navigation, route }) {
   useEffect(() => {
     if (prefill?.pickupText && gpsRetry === 0) { setGpsLoading(false); return; }
 
-    const applyCoords = async (latitude, longitude, accuracy = null) => {
-      // Sur desktop web, la précision est souvent > 10 km (localisation IP)
-      // On n'accepte que si précision < 8 km pour éviter une fausse adresse
-      const MAX_ACCURACY_WEB = 8000;
-      if (Platform.OS === 'web' && accuracy !== null && accuracy > MAX_ACCURACY_WEB) {
-        Toast.show({
-          type: 'info',
-          text1: 'Localisation imprécise',
-          text2: 'Entrez votre adresse de départ manuellement.',
-          visibilityTime: 5000,
-        });
-        return; // Ne pas remplir le champ avec une fausse adresse
-      }
-
+    const applyCoords = async (latitude, longitude) => {
       setPickupCoord({ lat: latitude, lng: longitude });
       mapRef.current?.animateToRegion(
         { latitude, longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 }, 600
@@ -106,24 +93,24 @@ export default function PassengerHomeScreen({ navigation, route }) {
         navigator.geolocation.getCurrentPosition(
           async (pos) => {
             try {
-              await applyCoords(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
+              await applyCoords(pos.coords.latitude, pos.coords.longitude);
             } catch (e) {
-              if (__DEV__) console.warn('[GPS web]', e?.message);
+              console.warn('[GPS web]', e?.message);
             } finally {
               setGpsLoading(false);
             }
           },
           (err) => {
-            if (__DEV__) console.warn('[GPS web denied]', err?.message);
+            console.warn('[GPS web denied]', err?.message);
             Toast.show({
               type: 'info',
-              text1: 'GPS non disponible',
-              text2: 'Entrez votre adresse de départ manuellement.',
-              visibilityTime: 4000,
+              text1: 'GPS refusé',
+              text2: 'Autorisez la localisation dans votre navigateur ou entrez votre adresse.',
+              visibilityTime: 5000,
             });
             setGpsLoading(false);
           },
-          { timeout: 10000, maximumAge: 0, enableHighAccuracy: true }
+          { timeout: 15000, maximumAge: 60000, enableHighAccuracy: false }
         );
       } else {
         setGpsLoading(false);
