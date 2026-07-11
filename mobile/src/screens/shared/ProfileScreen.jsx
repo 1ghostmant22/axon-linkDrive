@@ -52,7 +52,7 @@ export default function ProfileScreen({ navigation }) {
 
   return (
     <ScreenLayout navigation={navigation} title="Mon Profil" bgColor="#1A1A2E">
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingBottom: 100 }}>
         <Text style={{ color:'white', fontSize:f(22), fontWeight:'bold', marginBottom:20 }}>Mon Profil</Text>
 
         {/* Avatar + infos */}

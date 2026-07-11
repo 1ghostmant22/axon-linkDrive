@@ -247,7 +247,7 @@ const s = StyleSheet.create({
   tabLabel:    { color: C.muted, fontSize: f(13), fontWeight: '600' },
   tabLabelActive:{ color: 'white' },
 
-  list:        { padding: 16, paddingTop: 8 },
+  list:        { padding: 16, paddingTop: 8, paddingBottom: 100 },
   empty:       { color: C.muted, textAlign: 'center', paddingVertical: 48, fontSize: f(14) },
 
   card:        { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: 16, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: C.border },

@@ -99,7 +99,7 @@ export default function EditProfileScreen({ navigation }) {
 
   return (
     <ScreenLayout navigation={navigation} title="Modifier le profil" bgColor="#1A1A2E">
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingBottom: 100 }}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginBottom: 8 }}>
           <Text style={{ color: '#8A8A9A', fontSize: f(14) }}>← Retour</Text>
         </TouchableOpacity>

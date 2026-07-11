@@ -231,7 +231,7 @@ export default function HistoryScreen({ navigation }) {
         style={{ flex: 1 }}
         data={displayed}
         keyExtractor={r => r.id}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 100 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchRides(); }} tintColor={C.accent} />}
         renderItem={({ item }) => (
           <RideCard

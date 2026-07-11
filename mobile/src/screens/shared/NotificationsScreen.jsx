@@ -88,7 +88,7 @@ export default function NotificationsScreen({ navigation }) {
           style={{ flex: 1 }}
           data={notifications}
           keyExtractor={item => item.id}
-          contentContainerStyle={{ paddingHorizontal: 20 }}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 100 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor="#E8593C" />}
           renderItem={({ item }) => {
             const cfg = TYPE_CONFIG[item.type] || { emoji: '🔔', color: '#8A8A9A' };
