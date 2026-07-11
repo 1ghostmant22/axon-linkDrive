@@ -359,7 +359,7 @@ const paymentCallback = async (req, res, next) => {
     const { reference, status, order_id } = req.body;
     const signature = req.headers['x-mynita-signature'];
 
-    if (process.env.NODE_ENV !== 'development' && !validateWebhookSignature(req.body, signature)) {
+    if (process.env.NODE_ENV !== 'development' && !validateWebhookSignature(req.rawBody, signature)) {
       return res.status(401).json({ success: false, message: 'Signature invalide' });
     }
 

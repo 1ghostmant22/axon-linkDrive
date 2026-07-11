@@ -92,15 +92,24 @@ const checkPaymentStatus = async (reference) => {
 };
 
 /**
- * Valider la signature du webhook MyNita
+ * Valider la signature du webhook MyNita.
+ * `rawBody` doit être le corps brut de la requête (Buffer/string), capturé
+ * avant le parsing JSON (voir `verify` sur express.json() dans app.js) —
+ * re-signer JSON.stringify(req.body) après reparsing ne reproduit pas
+ * fidèlement les octets que MyNita a signés (ordre des clés, espaces...).
  */
-const validateWebhookSignature = (payload, signature) => {
+const validateWebhookSignature = (rawBody, signature) => {
+  if (!rawBody || !signature) return false;
   const crypto = require('crypto');
   const expected = crypto
     .createHmac('sha256', MYNITA_SECRET)
-    .update(JSON.stringify(payload))
+    .update(rawBody)
     .digest('hex');
-  return expected === signature;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(signature, 'hex'));
+  } catch {
+    return false;
+  }
 };
 
 /**

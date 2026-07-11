@@ -46,7 +46,13 @@ app.use(cors({
   credentials: true,
 }));
 
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({
+  limit: '10mb',
+  // Conserve le corps brut reçu (avant parsing) pour la vérification de signature
+  // des webhooks MyNita — signer JSON.stringify(req.body) après reparsing est fragile
+  // (ordre des clés, espaces, encodage peuvent différer de ce que MyNita a signé).
+  verify: (req, res, buf) => { req.rawBody = buf; },
+}));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(sanitizeBody);
 app.use(apiLimiter);
