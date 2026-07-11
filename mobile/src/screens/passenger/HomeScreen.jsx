@@ -30,6 +30,7 @@ export default function PassengerHomeScreen({ navigation, route }) {
   const [routeInfo, setRouteInfo] = useState(null);
   const [loading, setLoading] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(true);
+  const [gpsError, setGpsError] = useState('');
   const [suggestedPrice, setSuggestedPrice] = useState(null);
   const [promoCode, setPromoCode] = useState('');
   const [promoResult, setPromoResult] = useState(null);
@@ -80,6 +81,7 @@ export default function PassengerHomeScreen({ navigation, route }) {
     if (prefill?.pickupText && gpsRetry === 0) { setGpsLoading(false); return; }
 
     const applyCoords = async (latitude, longitude) => {
+      setGpsError('');
       setPickupCoord({ lat: latitude, lng: longitude });
       mapRef.current?.animateToRegion(
         { latitude, longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 }, 600
@@ -94,54 +96,31 @@ export default function PassengerHomeScreen({ navigation, route }) {
 
     if (Platform.OS === 'web') {
       if (typeof navigator === 'undefined' || !navigator.geolocation) {
-        Alert.alert('GPS indisponible', 'Votre navigateur ne supporte pas la géolocalisation.');
+        setGpsError('GPS non supporté par ce navigateur.');
         setGpsLoading(false);
         return;
       }
-
-      const doGetPosition = () => {
-        navigator.geolocation.getCurrentPosition(
-          async (pos) => {
-            try {
-              await applyCoords(pos.coords.latitude, pos.coords.longitude);
-            } catch (e) {
-              console.warn('[GPS web applyCoords]', e?.message);
-              setPickupText('Ma position');
-            } finally {
-              setGpsLoading(false);
-            }
-          },
-          (err) => {
-            console.warn('[GPS web error]', err.code, err.message);
-            const msgs = {
-              1: 'Permission refusée. Dans votre navigateur, cliquez sur 🔒 (barre d\'adresse) → Localisation → Autoriser, puis rechargez.',
-              2: 'Position introuvable. Votre appareil ne peut pas déterminer votre position.',
-              3: 'Délai dépassé. Réessayez ou entrez votre adresse manuellement.',
-            };
-            Alert.alert('Localisation', msgs[err.code] || err.message);
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          try {
+            await applyCoords(pos.coords.latitude, pos.coords.longitude);
+          } catch (e) {
+            setPickupText('Ma position');
+          } finally {
             setGpsLoading(false);
-          },
-          { timeout: 10000, maximumAge: 60000, enableHighAccuracy: false }
-        );
-      };
-
-      if (navigator.permissions) {
-        navigator.permissions.query({ name: 'geolocation' })
-          .then(result => {
-            if (result.state === 'denied') {
-              Alert.alert(
-                'Localisation bloquée',
-                'Cliquez sur 🔒 dans la barre d\'adresse → Localisation → Autoriser, puis rechargez la page.'
-              );
-              setGpsLoading(false);
-            } else {
-              doGetPosition();
-            }
-          })
-          .catch(() => doGetPosition());
-      } else {
-        doGetPosition();
-      }
+          }
+        },
+        (err) => {
+          const msgs = {
+            1: 'Permission refusée — cliquez sur 🔒 dans la barre d\'adresse → Localisation → Autoriser.',
+            2: 'Position introuvable sur cet appareil.',
+            3: 'Délai dépassé — entrez votre adresse manuellement.',
+          };
+          setGpsError(msgs[err.code] || `Erreur GPS (${err.code}): ${err.message}`);
+          setGpsLoading(false);
+        },
+        { timeout: 10000, maximumAge: 60000, enableHighAccuracy: false }
+      );
       return;
     }
 
@@ -397,6 +376,13 @@ export default function PassengerHomeScreen({ navigation, route }) {
                 )}
               </View>
             </View>
+
+            {/* Erreur GPS */}
+            {gpsError ? (
+              <View style={{ backgroundColor: '#E8593C15', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 6, borderWidth: 1, borderColor: '#E8593C40' }}>
+                <Text style={{ color: '#E8593C', fontSize: f(12) }}>⚠️ {gpsError}</Text>
+              </View>
+            ) : null}
 
             {/* Connecteur */}
             <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 35, marginBottom: 6 }}>
