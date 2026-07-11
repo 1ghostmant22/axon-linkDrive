@@ -9,9 +9,9 @@ config.resolver.resolverMainFields = ['react-native', 'browser', 'main'];
 config.resolver.unstable_enablePackageExports = false;
 
 // Modules natifs à remplacer par des stubs sur le web
+// socket.io-client est conçu pour le navigateur — pas de stub nécessaire
 const WEB_STUBS = {
   'react-native-maps': path.resolve(__dirname, 'src/components/MapViewCompat.jsx'),
-  'socket.io-client':  path.resolve(__dirname, 'src/services/socket.web.js'),
 };
 
 const originalResolveRequest = config.resolver.resolveRequest;

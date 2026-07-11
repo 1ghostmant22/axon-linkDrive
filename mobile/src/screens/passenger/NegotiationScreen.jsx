@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, TextInput, Alert, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, TextInput, Alert, ActivityIndicator, StyleSheet, Platform } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import ScreenLayout from '../../components/ScreenLayout';
 import { f } from '../../theme/fonts';
@@ -44,6 +44,23 @@ export default function NegotiationScreen({ navigation }) {
       [{ text: 'OK', onPress: () => navigation.navigate('PassengerTabs') }]
     );
   }, [timeLeft]);
+
+  // Polling de secours sur web (socket peut être lent à s'établir)
+  useEffect(() => {
+    if (!currentRide?.id) return;
+    const poll = async () => {
+      try {
+        const res = await apiClient.get(`/offers/ride/${currentRide.id}`);
+        if (res.success && res.data?.length > 0) {
+          res.data.forEach(offer => receiveOffer(offer));
+          setWaiting(false);
+        }
+      } catch {}
+    };
+    poll();
+    const interval = setInterval(poll, 4000);
+    return () => clearInterval(interval);
+  }, [currentRide?.id]);
 
   useEffect(() => {
     const socket = getSocket();
