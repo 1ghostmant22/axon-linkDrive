@@ -119,7 +119,7 @@ export default function PassengerHomeScreen({ navigation, route }) {
           setGpsError(msgs[err.code] || `Erreur GPS (${err.code}): ${err.message}`);
           setGpsLoading(false);
         },
-        { timeout: 10000, maximumAge: 60000, enableHighAccuracy: false }
+        { timeout: 30000, maximumAge: Infinity, enableHighAccuracy: false }
       );
       return;
     }
