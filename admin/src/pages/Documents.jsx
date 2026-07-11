@@ -144,8 +144,8 @@ export default function DocumentsPage() {
 
       {/* Modal de rejet */}
       {rejectModal && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-          <div className="bg-surface-card border border-line rounded-2xl p-6 w-[420px]">
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-surface-card border border-line rounded-2xl p-6 w-full max-w-[420px]">
             <h3 className="text-fg font-semibold text-base mb-4">Motif du refus</h3>
             <textarea
               value={rejectReason}

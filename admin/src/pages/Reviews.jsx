@@ -83,7 +83,7 @@ export default function Reviews() {
 
       {/* KPIs */}
       {stats && (
-        <div className="grid grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
           <KpiCard icon={Star}         label="Note moyenne"     value={`${stats.average}/5`}      color="#f59e0b" />
           <KpiCard icon={MessageSquare} label="Total avis"      value={stats.total}                color="#3b82f6" />
           <KpiCard icon={ThumbsUp}     label="Avis positifs"    value={`${stats.positiveRate}%`}   color="#22c55e" />
@@ -92,8 +92,8 @@ export default function Reviews() {
       )}
 
       {/* Distribution chart + Filters */}
-      <div className="grid grid-cols-3 gap-4 mb-5">
-        <div className="bg-surface-card border border-line rounded-2xl p-4 col-span-1">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
+        <div className="bg-surface-card border border-line rounded-2xl p-4 lg:col-span-1">
           <p className="text-fg font-semibold text-sm mb-3">Distribution des notes</p>
           <ResponsiveContainer width="100%" height={140}>
             <BarChart data={distributionData} layout="vertical">
@@ -109,7 +109,7 @@ export default function Reviews() {
           </ResponsiveContainer>
         </div>
 
-        <div className="col-span-2 flex items-end gap-3">
+        <div className="lg:col-span-2 flex flex-col sm:flex-row sm:items-end gap-3">
           <div className="relative flex-1">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" />
             <input

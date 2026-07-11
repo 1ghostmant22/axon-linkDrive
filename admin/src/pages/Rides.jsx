@@ -68,7 +68,7 @@ export default function Rides() {
 
       {/* KPIs */}
       {stats && (
-        <div className="grid grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
           <KpiCard icon={MapPin}      label="Total courses"     value={stats.total}     color="#E8593C" />
           <KpiCard icon={CheckCircle} label="Terminées"         value={stats.completed} color="#22c55e" />
           <KpiCard icon={XCircle}     label="Annulées"          value={stats.cancelled} color="#ef4444" />

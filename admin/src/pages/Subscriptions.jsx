@@ -51,7 +51,7 @@ export default function Subscriptions() {
   return (
     <div className="p-6 max-w-[1400px] mx-auto animate-fade-in">
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <div className="bg-surface-card border border-line rounded-2xl p-5 flex items-center gap-4">
           <div className="w-10 h-10 rounded-xl bg-success/10 flex items-center justify-center">
             <CheckCircle size={18} className="text-success" />

@@ -66,9 +66,9 @@ export default function Dashboard() {
   if (loading) return (
     <div className="p-6 max-w-[1400px] mx-auto">
       <div className="h-4 w-60 bg-line/30 rounded mb-6" />
-      <div className="grid grid-cols-4 gap-4 mb-6">{Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}</div>
-      <div className="grid grid-cols-2 gap-4 mb-6"><SkeletonChart /><SkeletonChart /></div>
-      <div className="grid grid-cols-4 gap-3">{Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}</div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">{Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}</div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6"><SkeletonChart /><SkeletonChart /></div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">{Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}</div>
     </div>
   );
   if (error) return <ErrorState message={error} onRetry={fetchData} />;
@@ -109,7 +109,7 @@ export default function Dashboard() {
       )}
 
       {/* KPIs */}
-      <div className="grid grid-cols-5 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
         <KpiCard icon={Users}      label="Utilisateurs"         value={users.total}                             sub={`${users.drivers} chauffeurs · ${users.passengers} passagers`} color="#3b82f6" />
         <KpiCard icon={CreditCard} label="Abonnements actifs"   value={subscriptions.active}                    sub={`${subscriptions.revenueThisMonth?.toLocaleString()} FCFA ce mois`} color="#22c55e" />
         <KpiCard icon={Car}        label="Courses ce mois"      value={rides.thisMonth}                         sub={`${rides.completionRate}% complétées`} color="#E8593C" />
@@ -118,7 +118,7 @@ export default function Dashboard() {
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-2 gap-4 mb-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
         <div className="bg-surface-card border border-line rounded-2xl p-5">
           <p className="text-fg font-semibold text-sm mb-4">Revenus abonnements</p>
           <ResponsiveContainer width="100%" height={220}>
@@ -153,8 +153,8 @@ export default function Dashboard() {
       </div>
 
       {/* Bottom: Stats + Activity */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="col-span-2 grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2 grid grid-cols-2 gap-3">
           <StatCard icon={CheckCircle} value={rides.completed}  label="Courses terminées"  color="#22c55e" />
           <StatCard icon={XCircle}     value={rides.cancelled}  label="Courses annulées"   color="#ef4444" />
           <StatCard icon={Clock}       value={rides.pending}    label="En attente"          color="#3b82f6" />

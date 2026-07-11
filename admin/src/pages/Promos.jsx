@@ -62,7 +62,7 @@ export default function Promos() {
       {showForm && (
         <form onSubmit={handleCreate} className="bg-surface-card border border-line rounded-2xl p-5 mb-6 animate-slide-up">
           <p className="text-fg font-semibold text-base mb-4">Créer un code promo</p>
-          <div className="grid grid-cols-3 gap-4 mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
             <div>
               <label className="block text-fg-muted text-xs mb-1">Code</label>
               <input className="w-full bg-surface border border-line rounded-xl py-2.5 px-4 text-fg text-sm uppercase"
@@ -83,7 +83,7 @@ export default function Promos() {
                 onChange={e => setForm(f => ({ ...f, discountValue: e.target.value }))} required />
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-4 mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
             <div>
               <label className="block text-fg-muted text-xs mb-1">Utilisations max</label>
               <input type="number" className="w-full bg-surface border border-line rounded-xl py-2.5 px-4 text-fg text-sm"

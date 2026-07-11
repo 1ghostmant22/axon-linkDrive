@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, TextInput,
-  Alert, ActivityIndicator, StyleSheet, Animated, Platform,
+  Alert, ActivityIndicator, StyleSheet, Animated, Platform, ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -620,39 +620,41 @@ export default function AvailableRidesScreen({ navigation }) {
               <Text style={{ color: '#6B6B80', fontSize: f(13), marginTop: 2 }}>{user?.phone || ''}</Text>
             </View>
 
-            {/* Items */}
-            {[
-              { icon: '💰', label: 'Portefeuille',         onNav: () => navigation.navigate('Wallet') },
-              { icon: '📊', label: 'Mes gains',             onNav: () => navigation.navigate('Earnings') },
-              { icon: '🏆', label: 'Performance',           onNav: () => navigation.navigate('Performance') },
-              { icon: '🎁', label: 'Bonus',                 onNav: () => navigation.navigate('Bonus') },
-              { icon: '📄', label: 'Mes documents',         onNav: () => navigation.navigate('Documents') },
-              { icon: '🔔', label: 'Notifications',         onNav: () => navigation.navigate('Notifications') },
-              { icon: '🤝', label: 'Parrainage',            onNav: () => navigation.navigate('Referral') },
-              { icon: '🔒', label: "Contacts d'urgence",    onNav: () => navigation.navigate('EmergencyContacts') },
-            ].map(item => (
-              <TouchableOpacity
-                key={item.label}
-                onPress={() => { closeSidebar(); item.onNav(); }}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 17, paddingHorizontal: 22, borderBottomWidth: 1, borderBottomColor: '#1A1A2E' }}
-              >
-                <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#1A1A2E', alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ fontSize: f(20) }}>{item.icon}</Text>
-                </View>
-                <Text style={{ color: '#EEEEF5', fontSize: f(15), fontWeight: '500' }}>{item.label}</Text>
-              </TouchableOpacity>
-            ))}
+            {/* Items — scrollables si la liste dépasse l'écran */}
+            <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+              {[
+                { icon: '💰', label: 'Portefeuille',         onNav: () => navigation.navigate('Wallet') },
+                { icon: '📊', label: 'Mes gains',             onNav: () => navigation.navigate('Earnings') },
+                { icon: '🏆', label: 'Performance',           onNav: () => navigation.navigate('Performance') },
+                { icon: '🎁', label: 'Bonus',                 onNav: () => navigation.navigate('Bonus') },
+                { icon: '📄', label: 'Mes documents',         onNav: () => navigation.navigate('Documents') },
+                { icon: '🔔', label: 'Notifications',         onNav: () => navigation.navigate('Notifications') },
+                { icon: '🤝', label: 'Parrainage',            onNav: () => navigation.navigate('Referral') },
+                { icon: '🔒', label: "Contacts d'urgence",    onNav: () => navigation.navigate('EmergencyContacts') },
+              ].map(item => (
+                <TouchableOpacity
+                  key={item.label}
+                  onPress={() => { closeSidebar(); item.onNav(); }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 17, paddingHorizontal: 22, borderBottomWidth: 1, borderBottomColor: '#1A1A2E' }}
+                >
+                  <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#1A1A2E', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: f(20) }}>{item.icon}</Text>
+                  </View>
+                  <Text style={{ color: '#EEEEF5', fontSize: f(15), fontWeight: '500' }}>{item.label}</Text>
+                </TouchableOpacity>
+              ))}
 
-            {/* Bouton déconnexion */}
-            <TouchableOpacity
-              onPress={() => { closeSidebar(); logout(); }}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 17, paddingHorizontal: 22, marginTop: 8, borderTopWidth: 1, borderTopColor: '#1E1E3A' }}
-            >
-              <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#EF444415', alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontSize: f(20) }}>🚪</Text>
-              </View>
-              <Text style={{ color: '#EF4444', fontSize: f(15), fontWeight: '600' }}>Déconnexion</Text>
-            </TouchableOpacity>
+              {/* Bouton déconnexion */}
+              <TouchableOpacity
+                onPress={() => { closeSidebar(); logout(); }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 17, paddingHorizontal: 22, marginTop: 8, borderTopWidth: 1, borderTopColor: '#1E1E3A' }}
+              >
+                <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#EF444415', alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ fontSize: f(20) }}>🚪</Text>
+                </View>
+                <Text style={{ color: '#EF4444', fontSize: f(15), fontWeight: '600' }}>Déconnexion</Text>
+              </TouchableOpacity>
+            </ScrollView>
 
             {/* Bouton fermer */}
             <TouchableOpacity

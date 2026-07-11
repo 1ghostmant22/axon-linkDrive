@@ -57,12 +57,12 @@ export default function DisputesPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
         {stats.map(s => {
           const badge = STATUS_BADGE[s.status] || {};
           return (
             <button key={s.status} onClick={() => setStatusFilter(s.status === statusFilter ? '' : s.status)}
-              className={`card p-4 text-left border-2 transition-all ${statusFilter === s.status ? 'border-accent' : 'border-transparent'}`}>
+              className={`bg-surface-card rounded-2xl p-4 text-left border-2 transition-all ${statusFilter === s.status ? 'border-accent' : 'border-line'}`}>
               <div className={`text-2xl font-bold ${badge.text}`}>{s.count}</div>
               <div className="text-fg-muted text-sm mt-1">{badge.label}</div>
             </button>
@@ -71,7 +71,7 @@ export default function DisputesPage() {
       </div>
 
       {/* Table */}
-      <div className="card overflow-hidden">
+      <div className="bg-surface-card border border-line rounded-2xl overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line">
@@ -142,17 +142,17 @@ export default function DisputesPage() {
                               placeholder="Message de résolution (optionnel)..."
                               className="w-full bg-surface border border-line rounded-lg p-3 text-fg text-sm resize-none h-20 mb-3"
                             />
-                            <div className="flex gap-2">
+                            <div className="flex flex-wrap gap-2">
                               <button onClick={() => handleResolve(d.id, 'IN_REVIEW')}
-                                className="btn btn-sm bg-yellow-500/10 text-yellow-400 border border-yellow-500/20">
+                                className="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg transition-colors bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 hover:bg-yellow-500/20">
                                 En cours d'examen
                               </button>
                               <button onClick={() => handleResolve(d.id, 'RESOLVED')}
-                                className="btn btn-sm bg-success/10 text-success border border-success/20">
+                                className="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg transition-colors bg-success/10 text-success border border-success/20 hover:bg-success/20">
                                 <CheckCircle size={14} /> Résolu
                               </button>
                               <button onClick={() => handleResolve(d.id, 'DISMISSED')}
-                                className="btn btn-sm bg-fg-muted/10 text-fg-muted border border-line">
+                                className="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg transition-colors bg-fg-muted/10 text-fg-muted border border-line hover:bg-white/[0.03]">
                                 <XCircle size={14} /> Classer sans suite
                               </button>
                             </div>

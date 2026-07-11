@@ -81,7 +81,7 @@ export default function Revenue() {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
         <KpiCard icon={Wallet}     label="Revenus total"           value={`${summary.totalRevenue.toLocaleString()} F`} color="#E8593C" />
         <KpiCard icon={TrendingUp} label="Revenus ce mois"         value={`${summary.revenueThisMonth.toLocaleString()} F`} color="#22c55e" trend={summary.growth} />
         <KpiCard icon={Receipt}    label="Transactions ce mois"    value={summary.transactionsThisMonth} color="#3b82f6" />
@@ -89,9 +89,9 @@ export default function Revenue() {
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
         {/* Revenue chart */}
-        <div className="col-span-2 bg-surface-card border border-line rounded-2xl p-5">
+        <div className="lg:col-span-2 bg-surface-card border border-line rounded-2xl p-5">
           <p className="text-fg font-semibold text-sm mb-4">Évolution des revenus (FCFA)</p>
           <ResponsiveContainer width="100%" height={260}>
             <AreaChart data={monthly}>
