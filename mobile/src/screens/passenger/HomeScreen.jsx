@@ -44,6 +44,7 @@ export default function PassengerHomeScreen({ navigation, route }) {
   const [showSidebar, setShowSidebar] = useState(false);
   const sidebarAnim = useRef(new Animated.Value(-300)).current;
   const searchTimeout = useRef(null);
+  const activeFieldRef = useRef(null); // ref stable pour selectSuggestion (évite le reset du onBlur)
 
   // Démarre l'animation après que showSidebar soit true et la vue montée
   useEffect(() => {
@@ -151,6 +152,7 @@ export default function PassengerHomeScreen({ navigation, route }) {
     if (field === 'pickup') { setPickupText(text); setPickupCoord(null); }
     else { setDropoffText(text); setDropoffCoord(null); }
     setActiveField(field);
+    activeFieldRef.current = field;
 
     if (searchTimeout.current) clearTimeout(searchTimeout.current);
     if (text.length < 3) { setSuggestions([]); return; }
@@ -163,8 +165,9 @@ export default function PassengerHomeScreen({ navigation, route }) {
 
   // Sélection d'une suggestion
   const selectSuggestion = (item) => {
+    const field = activeFieldRef.current || activeField;
     const coord = { lat: item.lat, lng: item.lng };
-    if (activeField === 'pickup') {
+    if (field === 'pickup') {
       setPickupText(item.label);
       setPickupCoord(coord);
     } else {
@@ -173,6 +176,7 @@ export default function PassengerHomeScreen({ navigation, route }) {
     }
     setSuggestions([]);
     setActiveField(null);
+    activeFieldRef.current = null;
     Keyboard.dismiss();
 
     mapRef.current?.animateToRegion({
@@ -362,7 +366,7 @@ export default function PassengerHomeScreen({ navigation, route }) {
                     placeholderTextColor={gpsLoading ? '#E8593C70' : '#4A4A6A'}
                     value={pickupText}
                     onChangeText={(t) => handleSearch(t, 'pickup')}
-                    onFocus={() => setActiveField('pickup')}
+                    onFocus={() => { setActiveField('pickup'); activeFieldRef.current = 'pickup'; }}
                     onBlur={() => setActiveField(null)}
                   />
                 </View>
@@ -411,7 +415,7 @@ export default function PassengerHomeScreen({ navigation, route }) {
                     placeholderTextColor="#4A4A6A"
                     value={dropoffText}
                     onChangeText={(t) => handleSearch(t, 'dropoff')}
-                    onFocus={() => setActiveField('dropoff')}
+                    onFocus={() => { setActiveField('dropoff'); activeFieldRef.current = 'dropoff'; }}
                     onBlur={() => setActiveField(null)}
                   />
                 </View>
