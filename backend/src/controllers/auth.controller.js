@@ -54,6 +54,7 @@ const verifyOtp = async (req, res, next) => {
 
     const user = await prisma.user.findUnique({ where: { phone } });
     if (!user) return res.status(404).json({ success: false, message: 'Utilisateur non trouvé' });
+    if (!user.isActive) return res.status(401).json({ success: false, message: 'Compte désactivé' });
 
     // Cherche l'OTP valide par hash
     const otp = await prisma.otpCode.findFirst({
