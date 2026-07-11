@@ -78,6 +78,13 @@ export default function NegotiationScreen({ navigation }) {
       }));
     });
 
+    socket.on('offer:driver-rejected', ({ offerId }) => {
+      useNegotiationStore.setState(state => ({
+        offers: state.offers.filter(o => o.id !== offerId),
+      }));
+      Alert.alert('Contre-offre refusée', 'Le chauffeur a décliné votre contre-offre.');
+    });
+
     socket.on('ride:confirmed', ({ rideId }) => {
       navigation.replace('RideInProgress', { rideId });
     });
@@ -95,6 +102,7 @@ export default function NegotiationScreen({ navigation }) {
     return () => {
       socket.off('offer:received');
       socket.off('offer:rejected');
+      socket.off('offer:driver-rejected');
       socket.off('ride:confirmed');
       socket.off('ride:expired');
     };
