@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, TouchableOpacity, Animated, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, Animated, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { f } from '../theme/fonts';
 import { useAuthStore } from '../store/auth.store';
@@ -124,30 +124,32 @@ export default function ScreenLayout({
               <Text style={s.panelPhone}>{user?.phone || ''}</Text>
             </View>
 
-            {/* Items de navigation */}
-            {items.map(item => (
-              <TouchableOpacity
-                key={item.label}
-                onPress={() => { closeSidebar(); item.onNav(); }}
-                style={s.item}
-              >
-                <View style={s.itemIcon}>
-                  <Text style={{ fontSize: f(20) }}>{item.icon}</Text>
-                </View>
-                <Text style={s.itemLabel}>{item.label}</Text>
-              </TouchableOpacity>
-            ))}
+            {/* Items de navigation (scrollables si la liste dépasse l'écran) */}
+            <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+              {items.map(item => (
+                <TouchableOpacity
+                  key={item.label}
+                  onPress={() => { closeSidebar(); item.onNav(); }}
+                  style={s.item}
+                >
+                  <View style={s.itemIcon}>
+                    <Text style={{ fontSize: f(20) }}>{item.icon}</Text>
+                  </View>
+                  <Text style={s.itemLabel}>{item.label}</Text>
+                </TouchableOpacity>
+              ))}
 
-            {/* Déconnexion */}
-            <TouchableOpacity
-              onPress={() => { closeSidebar(); logout(); }}
-              style={[s.item, s.logoutItem]}
-            >
-              <View style={s.logoutIcon}>
-                <Text style={{ fontSize: f(20) }}>🚪</Text>
-              </View>
-              <Text style={s.logoutLabel}>Déconnexion</Text>
-            </TouchableOpacity>
+              {/* Déconnexion */}
+              <TouchableOpacity
+                onPress={() => { closeSidebar(); logout(); }}
+                style={[s.item, s.logoutItem]}
+              >
+                <View style={s.logoutIcon}>
+                  <Text style={{ fontSize: f(20) }}>🚪</Text>
+                </View>
+                <Text style={s.logoutLabel}>Déconnexion</Text>
+              </TouchableOpacity>
+            </ScrollView>
 
             {/* Bouton ✕ */}
             <TouchableOpacity onPress={closeSidebar} style={s.closeBtn}>
