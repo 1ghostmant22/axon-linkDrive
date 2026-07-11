@@ -111,15 +111,19 @@ export default function PassengerHomeScreen({ navigation, route }) {
           }
         },
         (err) => {
-          const msgs = {
-            1: 'Permission refusée — cliquez sur 🔒 dans la barre d\'adresse → Localisation → Autoriser.',
-            2: 'Position introuvable sur cet appareil.',
-            3: 'Délai dépassé — entrez votre adresse manuellement.',
-          };
-          setGpsError(msgs[err.code] || `Erreur GPS (${err.code}): ${err.message}`);
+          // Au démarrage automatique : échec silencieux, l'utilisateur tape son adresse
+          // Seulement si l'utilisateur a cliqué manuellement sur 📍 : afficher l'erreur
+          if (gpsRetry > 0) {
+            const msgs = {
+              1: 'Permission refusée — cliquez sur 🔒 dans la barre d\'adresse → Localisation → Autoriser.',
+              2: 'Position introuvable sur cet appareil.',
+              3: 'GPS indisponible sur ce PC — entrez votre adresse manuellement.',
+            };
+            setGpsError(msgs[err.code] || `Erreur GPS (${err.code}): ${err.message}`);
+          }
           setGpsLoading(false);
         },
-        { timeout: 30000, maximumAge: Infinity, enableHighAccuracy: false }
+        { timeout: 5000, maximumAge: Infinity, enableHighAccuracy: false }
       );
       return;
     }
