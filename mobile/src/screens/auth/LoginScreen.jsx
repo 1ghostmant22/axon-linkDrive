@@ -205,9 +205,19 @@ export default function LoginScreen({ navigation }) {
   }, []);
 
   // ── Handlers ────────────────────────────────────────────────
+  // Alert.alert() ne s'affiche pas sur le web (react-native-web ne l'implémente pas) :
+  // on bascule sur Toast pour le web afin que les erreurs restent visibles.
+  const notify = (title, message, type = 'error') => {
+    if (Platform.OS === 'web') {
+      Toast.show({ type, text1: title, text2: message, visibilityTime: 3500 });
+    } else {
+      Alert.alert(title, message);
+    }
+  };
+
   const handlePasswordLogin = async () => {
-    if (phone.replace(/\D/g, '').length < 8) return Alert.alert('Numéro invalide', 'Entrez un numéro valide.');
-    if (!password) return Alert.alert('Champ manquant', 'Entrez votre mot de passe.');
+    if (phone.replace(/\D/g, '').length < 8) return notify('Numéro invalide', 'Entrez un numéro valide.');
+    if (!password) return notify('Champ manquant', 'Entrez votre mot de passe.');
     setLoading(true);
     try {
       const res = await apiClient.post('/auth/login-password', { phone: withCountryCode(phone), password });
@@ -219,31 +229,31 @@ export default function LoginScreen({ navigation }) {
         connectSocket();
         if (res.needsProfile) navigation.replace('ProfileSetup');
       } else {
-        Alert.alert('Identifiants incorrects', res?.message || 'Numéro ou mot de passe invalide.');
+        notify('Identifiants incorrects', res?.message || 'Numéro ou mot de passe invalide.');
       }
     } catch (e) {
-      Alert.alert('Erreur', e?.errors?.[0]?.message || e?.message || 'Impossible de se connecter.');
+      notify('Erreur', e?.errors?.[0]?.message || e?.message || 'Impossible de se connecter.');
     } finally { setLoading(false); }
   };
 
   const handleSendOtp = async () => {
-    if (phone.replace(/\D/g, '').length < 8) return Alert.alert('Numéro invalide', 'Entrez un numéro valide.');
+    if (phone.replace(/\D/g, '').length < 8) return notify('Numéro invalide', 'Entrez un numéro valide.');
     setLoading(true);
     try {
       const res = await sendOtp(withCountryCode(phone));
       if (res?.success) {
         setMode('otp-code');
-        if (__DEV__ && res.devCode) Alert.alert('Code OTP (dev)', `Code : ${res.devCode}`);
+        if (__DEV__ && res.devCode) notify('Code OTP (dev)', `Code : ${res.devCode}`, 'info');
       } else {
-        Alert.alert('Erreur', res?.message || "Impossible d'envoyer le code.");
+        notify('Erreur', res?.message || "Impossible d'envoyer le code.");
       }
     } catch (e) {
-      Alert.alert('Erreur', e?.errors?.[0]?.message || e?.message || 'Une erreur est survenue.');
+      notify('Erreur', e?.errors?.[0]?.message || e?.message || 'Une erreur est survenue.');
     } finally { setLoading(false); }
   };
 
   const handleVerifyOtp = async () => {
-    if (code.length !== 6) return Alert.alert('Code invalide', 'Le code doit contenir 6 chiffres.');
+    if (code.length !== 6) return notify('Code invalide', 'Le code doit contenir 6 chiffres.');
     setLoading(true);
     try {
       const res = await verifyOtp(withCountryCode(phone), code);
@@ -251,10 +261,10 @@ export default function LoginScreen({ navigation }) {
         connectSocket();
         if (res.needsProfile) navigation.replace('ProfileSetup');
       } else {
-        Alert.alert('Code incorrect', res?.message || 'Vérifiez le code reçu.');
+        notify('Code incorrect', res?.message || 'Vérifiez le code reçu.');
       }
     } catch (e) {
-      Alert.alert('Erreur', e?.message || 'Une erreur est survenue.');
+      notify('Erreur', e?.message || 'Une erreur est survenue.');
     } finally { setLoading(false); }
   };
 
