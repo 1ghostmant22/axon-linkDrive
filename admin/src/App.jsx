@@ -86,7 +86,7 @@ function Sidebar({ onLogout }) {
         <p className="text-fg-muted text-xs mt-1 pl-10">Admin Drive</p>
       </div>
 
-      <nav className="flex-1 px-3 space-y-0.5">
+      <nav className="flex-1 min-h-0 overflow-y-auto px-3 space-y-0.5">
         <p className="text-fg-muted text-xs font-semibold uppercase tracking-widest px-3 mb-2">Menu</p>
         {NAV.map(({ to, icon: Icon, label }) => (
           <NavLink

@@ -105,7 +105,7 @@ export default function Rides() {
       </div>
 
       {/* Table */}
-      <div className="bg-surface-card border border-line rounded-2xl overflow-hidden">
+      <div className="bg-surface-card border border-line rounded-2xl overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line">
