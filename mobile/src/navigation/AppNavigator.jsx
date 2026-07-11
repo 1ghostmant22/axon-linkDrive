@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { AppState, View, Text } from 'react-native';
+import { AppState, View, Text, useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuthStore } from '../store/auth.store';
 import { connectSocket } from '../services/socket.service';
@@ -57,8 +57,10 @@ const Tab   = createBottomTabNavigator();
 
 // ── Onglets Passager ──────────────────────────────────────────
 function PassengerTabs() {
+  const { width } = useWindowDimensions();
+  const options = getTabOptions(width);
   return (
-    <Tab.Navigator screenOptions={tabOptions}>
+    <Tab.Navigator screenOptions={options}>
       <Tab.Screen name="PassengerHome"  component={PassengerHomeScreen}  options={{ tabBarLabel: 'Accueil',    tabBarIcon: ({ focused }) => <TabIcon emoji="🏠" focused={focused} /> }} />
       <Tab.Screen name="Leaderboard"    component={LeaderboardScreen}    options={{ tabBarLabel: 'Chauffeurs', tabBarIcon: ({ focused }) => <TabIcon emoji="🏆" focused={focused} /> }} />
       <Tab.Screen name="History"        component={HistoryScreen}        options={{ tabBarLabel: 'Courses',   tabBarIcon: ({ focused }) => <TabIcon emoji="🗂️" focused={focused} /> }} />
@@ -69,8 +71,10 @@ function PassengerTabs() {
 
 // ── Onglets Chauffeur ─────────────────────────────────────────
 function DriverTabs() {
+  const { width } = useWindowDimensions();
+  const options = getTabOptions(width);
   return (
-    <Tab.Navigator screenOptions={tabOptions}>
+    <Tab.Navigator screenOptions={options}>
       <Tab.Screen name="AvailableRides" component={AvailableRidesScreen} options={{ tabBarLabel: 'Courses',     tabBarIcon: ({ focused }) => <TabIcon emoji="🚗" focused={focused} /> }} />
       <Tab.Screen name="Subscription"   component={SubscriptionScreen}   options={{ tabBarLabel: 'Abonnement', tabBarIcon: ({ focused }) => <TabIcon emoji="💳" focused={focused} /> }} />
       <Tab.Screen name="Leaderboard"    component={LeaderboardScreen}    options={{ tabBarLabel: 'Classement', tabBarIcon: ({ focused }) => <TabIcon emoji="🏆" focused={focused} /> }} />
@@ -216,17 +220,25 @@ const TabIcon = ({ emoji, focused }) => (
   </View>
 );
 
-const tabOptions = {
-  headerShown: false,
-  tabBarStyle: {
-    backgroundColor: '#0F0F1E',
-    borderTopColor:  '#1E1E3A',
-    borderTopWidth:  1.5,
-    paddingBottom:   10,
-    paddingTop:      8,
-    height:          78,
-  },
-  tabBarActiveTintColor:   '#E8593C',
-  tabBarInactiveTintColor: '#6B6B80',
-  tabBarLabelStyle: { fontSize: 14, fontWeight: '700', marginTop: 2 },
+const getTabOptions = (screenWidth) => {
+  const isDesktop = screenWidth >= 1024;
+  const isTablet  = screenWidth >= 768 && screenWidth < 1024;
+  return {
+    headerShown: false,
+    tabBarStyle: {
+      backgroundColor: '#0F0F1E',
+      borderTopColor:  '#1E1E3A',
+      borderTopWidth:  1.5,
+      paddingBottom:   isDesktop ? 6  : 10,
+      paddingTop:      isDesktop ? 6  : 8,
+      height:          isDesktop ? 52 : isTablet ? 64 : 78,
+    },
+    tabBarActiveTintColor:   '#E8593C',
+    tabBarInactiveTintColor: '#6B6B80',
+    tabBarLabelStyle: {
+      fontSize:   isDesktop ? 12 : isTablet ? 13 : 14,
+      fontWeight: '700',
+      marginTop:  isDesktop ? 0 : 2,
+    },
+  };
 };

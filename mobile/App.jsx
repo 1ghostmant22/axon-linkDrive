@@ -47,6 +47,15 @@ export default function App() {
         html, body { height: 100%; margin: 0; padding: 0; background-color: #08080F; }
         #root { height: 100%; display: flex; flex-direction: column; }
         body * { touch-action: pan-x pan-y !important; }
+        /* Scrollbars discrètes sur web */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0F0F1E; }
+        ::-webkit-scrollbar-thumb { background: #2A2A4A; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3A3A6A; }
+        /* Inputs sans outline bleu par défaut */
+        input:focus, textarea:focus { outline: none; }
+        /* Sélection de texte en accent */
+        ::selection { background: #E8593C40; }
       `;
       // Ajouter en dernier dans <head> pour avoir la priorité la plus haute
       document.head.appendChild(style);

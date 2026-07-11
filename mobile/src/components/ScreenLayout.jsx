@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, Animated, StyleSheet, ScrollView } from '
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { f } from '../theme/fonts';
 import { useAuthStore } from '../store/auth.store';
+import { useResponsive } from '../hooks/useResponsive';
 
 const C = {
   bg:     '#08080F',
@@ -49,6 +50,7 @@ export default function ScreenLayout({
 }) {
   const { user, logout } = useAuthStore();
   const isDriver = user?.role === 'DRIVER';
+  const { isDesktop, isTablet, contentMaxWidth, px } = useResponsive();
 
   const [showSidebar, setShowSidebar] = useState(false);
   const sidebarAnim = useRef(new Animated.Value(-300)).current;
@@ -102,8 +104,10 @@ export default function ScreenLayout({
       )}
 
       {/* ── Contenu ── */}
-      <View style={{ flex: 1 }}>
-        {children}
+      <View style={{ flex: 1, alignItems: isDesktop || isTablet ? 'center' : 'stretch' }}>
+        <View style={{ flex: 1, width: '100%', maxWidth: contentMaxWidth }}>
+          {children}
+        </View>
       </View>
 
       {/* ── Sidebar ── */}

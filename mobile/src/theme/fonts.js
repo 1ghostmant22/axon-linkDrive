@@ -1,9 +1,14 @@
-import { Platform } from 'react-native';
+import { Dimensions } from 'react-native';
 
-const WEB_SCALE = 1;
+const scale = () => {
+  const w = Dimensions.get('window').width;
+  if (w >= 1024) return 0.88;
+  if (w >= 768)  return 0.94;
+  return 1;
+};
 
-/** Taille de police — identique web et mobile */
-export const f = (size) => Math.round(size * WEB_SCALE);
+/** Taille de police — s'adapte à la largeur d'écran */
+export const f = (size) => Math.round(size * scale());
 
 /** Espacements */
 export const sp = (size) => size;
