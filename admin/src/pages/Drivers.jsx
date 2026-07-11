@@ -107,6 +107,7 @@ export default function Drivers() {
   const [total, setTotal]     = useState(0);
   const [search, setSearch]   = useState('');
   const [filter, setFilter]   = useState('all');
+  const [page, setPage]       = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState(null);
 
@@ -118,14 +119,16 @@ export default function Drivers() {
   const fetchDrivers = async () => {
     setLoading(true); setError(null);
     try {
-      const res = await api.get('/admin/drivers', { params: { search, filter } });
+      const res = await api.get('/admin/drivers', { params: { search, filter, page, limit: 20 } });
       setDrivers(res.data.drivers);
       setTotal(res.data.pagination.total);
     } catch (e) { setError(e?.message || 'Impossible de charger les chauffeurs'); }
     finally { setLoading(false); }
   };
 
-  useEffect(() => { fetchDrivers(); }, [search, filter]);
+  useEffect(() => { fetchDrivers(); }, [search, filter, page]);
+
+  const totalPages = Math.ceil(total / 20);
 
   const toggleDriver = async (id) => {
     try { await api.patch(`/admin/drivers/${id}/toggle`); fetchDrivers(); }
@@ -208,13 +211,13 @@ export default function Drivers() {
             className="w-full bg-surface-card border border-line rounded-xl py-2.5 pl-9 pr-4 text-fg text-sm placeholder:text-fg-muted/60"
             placeholder="Rechercher par nom ou téléphone..."
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={e => { setSearch(e.target.value); setPage(1); }}
           />
         </div>
         <select
           className="bg-surface-card border border-line rounded-xl px-4 py-2.5 text-fg text-sm"
           value={filter}
-          onChange={e => setFilter(e.target.value)}
+          onChange={e => { setFilter(e.target.value); setPage(1); }}
         >
           <option value="all">Tous</option>
           <option value="active">Abonné actif</option>
@@ -225,6 +228,18 @@ export default function Drivers() {
 
       {/* Table */}
       <div className="bg-surface-card border border-line rounded-2xl overflow-x-auto">
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between px-4 py-3 border-b border-line">
+            <p className="text-fg-muted text-xs">{total} chauffeur{total !== 1 ? 's' : ''}</p>
+            <div className="flex items-center gap-2">
+              <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
+                className="px-3 py-1 rounded-lg text-xs border border-line text-fg-muted disabled:opacity-40 hover:text-fg">←</button>
+              <span className="text-xs text-fg-muted">{page} / {totalPages}</span>
+              <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}
+                className="px-3 py-1 rounded-lg text-xs border border-line text-fg-muted disabled:opacity-40 hover:text-fg">→</button>
+            </div>
+          </div>
+        )}
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line">
